@@ -2,6 +2,15 @@
 
 > Cập nhật 2026-11-07: [LRN-008](../self-study/spec.md) thay thế mọi quy định về LECTURER, sở hữu riêng của người tạo, Class, Enrollment, Assignment và tiến độ theo lớp trong tài liệu này. Các yêu cầu còn lại vẫn áp dụng.
 
+## Checklist bản demo v1.1
+
+- [x] Kiểm chứng validation, Swagger ba loại lý do, và chính sách cache qua test proxy Gateway.
+- [ ] Kiểm chứng migration, fingerprint và visibility trên PostgreSQL cách ly.
+- [ ] Chạy encoder E5 thật, hiệu chỉnh ngưỡng trên tập calibration và kiểm tra tập held-out.
+- [ ] Kiểm chứng Accepted → Progress → Recommendation qua Gateway và web.
+
+Checklist phía dưới ghi các công việc baseline của bản 1.0. Cập nhật 1.1 trong [plan](plan.md) thay các mục loại trừ ML, hợp đồng lý do và thứ tự xếp hạng.
+
 ## Trạng thái
 
 Approved — Sẵn sàng triển khai sau LRN-001, LRN-003 và LRN-006

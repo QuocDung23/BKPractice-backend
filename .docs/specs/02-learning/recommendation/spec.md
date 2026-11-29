@@ -6,16 +6,16 @@ Approved
 
 > Cập nhật 2026-11-07: [LRN-008](../self-study/spec.md) thay thế mọi quy định về LECTURER, sở hữu riêng của người tạo, Class, Enrollment, Assignment và tiến độ theo lớp trong tài liệu này. Các yêu cầu còn lại vẫn áp dụng.
 
-Phiên bản `1.0`, được chủ sở hữu sản phẩm phê duyệt ngày `2026-09-30` (phê duyệt gộp: chủ sở hữu duyệt trước các phương án đề xuất).
+Phiên bản `1.1`. Bản demo semantic, KNN và hiển thị trên `/practice` được chủ sở hữu yêu cầu triển khai ngày `2026-11-29`. Phiên bản 1.0 mô tả baseline Course và Topic/Tag.
 
 Giá trị hợp lệ: `Proposed` | `Approved` | `Implemented` | `Verified`
 
 ## Mục tiêu
 
-Cho người học đã xác thực một danh sách ngắn các Problem nên làm tiếp, tính theo luật cố định từ
+Cho người học đã xác thực một danh sách ngắn các Problem nên làm tiếp, tính từ
 tiến độ của chính họ và cấu trúc nội dung Learning: ưu tiên bài kế tiếp chưa giải trong Course họ
-đang theo, sau đó là bài cùng Topic/Tag với bài đã giải ở độ khó vừa sức. Gợi ý không dùng học máy,
-không dùng dữ liệu của người khác, không được lưu lại, và không bao giờ để lộ nội dung chưa công khai.
+đang theo, sau đó là bài tương tự về nội dung và bài cùng Topic/Tag với bài đã giải ở độ khó vừa sức.
+Semantic dùng embedding tạo trước từ đề công khai. Tiến độ chỉ lấy từ người gọi và danh sách được tính mỗi request.
 
 ## Tác nhân
 
@@ -76,13 +76,13 @@ Mã nguồn hiện tại là hành vi nền tảng, không phải bản triển 
 - **LRN-007-FR-006 — Thứ tự trong luật 2:** Ứng viên luật 2 MUST sắp theo số Topic và Tag khác nhau
   mà nó chung với các bài nền thoả điều kiện độ khó ở FR-005 (nhiều trước), rồi độ khó (thấp trước),
   rồi slug tăng dần.
-- **LRN-007-FR-007 — Ưu tiên và gộp:** Danh sách MUST gồm các gợi ý luật 1 trước, sau đó bổ sung
-  gợi ý luật 2. Mỗi Problem MUST xuất hiện tối đa một lần, giữ lý do của lần xuất hiện có ưu tiên cao
+- **LRN-007-FR-007 — Ưu tiên và gộp:** Danh sách MUST gồm các gợi ý Course trước, sau đó là semantic
+  và cuối cùng là Topic/Tag. Mỗi Problem MUST xuất hiện tối đa một lần, giữ lý do của lần xuất hiện có ưu tiên cao
   hơn.
 - **LRN-007-FR-008 — Giới hạn:** Danh sách MUST có tối đa 10 gợi ý. Khi luật 1 đã cho đủ 10 thì
-  không bổ sung luật 2.
-- **LRN-007-FR-009 — Lý do gợi ý:** Mỗi gợi ý MUST kèm lý do: với luật 1 là Course đang theo đã
-  sinh ra nó; với luật 2 là các Topic và Tag nó chung với bài nền thoả điều kiện.
+  kết thúc trước hai nhánh sau.
+- **LRN-007-FR-009 — Lý do gợi ý:** Mỗi gợi ý MUST kèm Course đang theo, bài nền công khai đạt điểm
+  semantic cao nhất, hoặc các Topic và Tag chung với bài nền thoả điều kiện.
 - **LRN-007-FR-010 — Tóm tắt công khai:** Mỗi gợi ý MUST chỉ chứa thông tin tóm tắt công khai của
   Problem theo LRN-001 (định danh, slug, tiêu đề, loại, độ khó) và của Course theo LRN-003 (định
   danh, slug, tiêu đề).
@@ -94,10 +94,16 @@ Mã nguồn hiện tại là hành vi nền tảng, không phải bản triển 
 - **LRN-007-FR-013 — Rỗng là thành công:** Khi không có gợi ý nào, kết quả MUST là danh sách rỗng
   thành công, không phải lỗi.
 - **LRN-007-FR-014 — Chỉ dùng dữ liệu của người gọi:** Việc tính MUST chỉ dựa trên tiến độ của
-  người gọi và metadata nội dung hiển thị được. Nó MUST NOT dùng tiến độ, hành vi hay độ phổ biến
-  giữa những người dùng khác, và MUST NOT dùng mô hình học máy.
+  người gọi, metadata hiển thị được và embedding còn hiệu lực của nội dung công khai.
+  Nó MUST NOT dùng tiến độ, hành vi hay độ phổ biến giữa những người dùng khác.
 - **LRN-007-FR-015 — Chỉ đọc:** Việc lấy gợi ý MUST NOT thay đổi tiến độ, Problem, Course hay bất kỳ
   state nào khác.
+- **LRN-007-FR-016 — Semantic:** Dùng tối đa năm bài nền có embedding hiện hành, mới giải trước,
+  hoà theo ID. Xếp ứng viên theo cosine tốt nhất từ một bài nền hợp lệ về độ khó. Ưu tiên độ khó,
+  slug rồi ID khi hoà điểm. Thêm tối đa ba kết quả đạt ngưỡng, trong số chỗ còn lại sau Course.
+  Vector thiếu, lỗi thời hoặc sai model được bỏ qua và luật Topic/Tag vẫn điền chỗ còn lại.
+- **LRN-007-FR-017 — Embedding:** Tạo theo batch từ tiêu đề, đề bài và mô tả input/output công khai.
+  Chỉ chọn vector cùng model/revision và còn khớp nội dung hiện tại. Không trả vector hay điểm qua API.
 
 ## Quy tắc nghiệp vụ
 
@@ -107,7 +113,8 @@ luật 1     = với mỗi Course đang theo (mới hoạt động nhất trư�
                Problem hiển thị được, chưa giải, đầu tiên theo thứ tự Course
 luật 2     = Problem hiển thị được, chưa giải, chung >= 1 Topic/Tag với một bài nền B
                và độ khó thuộc { độ khó B, độ khó B + 1 bậc }
-kết quả    = luật 1 ++ (luật 2 trừ các Problem đã có), cắt còn 10
+semantic   = top 3 theo cosine, loại bài đã chọn ở luật 1, giới hạn theo chỗ còn lại
+kết quả    = luật 1 ++ semantic ++ (luật 2 trừ các Problem đã có), cắt còn 10
 ```
 
 - Chỉ Problem hiển thị được mới làm bài nền. Problem người học đã giải nhưng nay `ON_HOLD` hoặc đã
@@ -140,8 +147,8 @@ Route cụ thể thuộc `plan.md`.
 
 - Danh sách theo thứ tự, tối đa 10 phần tử. Mỗi phần tử gồm:
   - tóm tắt Problem: định danh, slug, tiêu đề, loại, độ khó;
-  - lý do: loại `NEXT_IN_COURSE` kèm tóm tắt Course (định danh, slug, tiêu đề), hoặc loại
-    `SIMILAR_TOPIC_TAG` kèm danh sách Topic và Tag chung (định danh, tên).
+  - lý do `NEXT_IN_COURSE` kèm tóm tắt Course, `SIMILAR_SEMANTIC` kèm `basisProblem` gồm định danh,
+    slug và tiêu đề bài nền, hoặc `SIMILAR_TOPIC_TAG` kèm Topic và Tag chung (định danh, tên).
 - Không có nội dung đề, Test Case, harness, trạng thái vòng đời, người tạo, số đếm nội dung ẩn hay
   thông tin tiến độ của người khác.
 - Không phát domain event; không thay đổi state.
@@ -224,10 +231,14 @@ LRN-007 không đưa vào cấu trúc lỗi mới.
   harness, trạng thái vòng đời, người tạo hay dữ liệu của người khác.
 - **LRN-007-AC-017:** Cho trước người học vừa giải xong Problem cuối cùng chưa giải của một Course,
   khi tiến độ đã được ghi và yêu cầu gợi ý, thì Course đó không còn góp gợi ý.
+- **LRN-007-AC-018:** Với ứng viên có embedding hợp lệ và đạt ngưỡng, semantic đứng sau Course
+  và trước Topic/Tag. Lý do chỉ trả tóm tắt công khai của bài nền đạt điểm cao nhất.
+- **LRN-007-AC-019:** Khi nội dung đề đã đổi, vector của bản trước bị bỏ qua. Course và Topic/Tag
+  tiếp tục hoạt động với dữ liệu hiện tại.
 
 ## Ngoài phạm vi
 
-- Học máy, lọc cộng tác, độ phổ biến, điểm tương đồng học được
+- Huấn luyện model trên dữ liệu người học, lọc cộng tác và độ phổ biến
 - Gợi ý khởi đầu cho người học chưa có tiến độ
 - Lưu gợi ý, lịch sử gợi ý, phản hồi "không quan tâm", ẩn gợi ý
 - Tuỳ chỉnh số lượng, bộ lọc hay luật gợi ý theo người dùng
@@ -257,7 +268,7 @@ LRN-007 không đưa vào cấu trúc lỗi mới.
 Không còn. Các quyết định dưới đây là phương án đề xuất, được chủ sở hữu sản phẩm phê duyệt gộp ngày
 2026-09-30:
 
-1. **Cách gợi ý:** Theo luật cố định, không học máy (FR-014).
+1. **Cách gợi ý:** Course, embedding + exact KNN rồi Topic/Tag (FR-007, FR-016).
 2. **Ai nhận gợi ý:** Mọi người dùng đã xác thực, chỉ cho chính mình; không xem được của người khác
    (FR-001).
 3. **Quyền:** Không có mã quyền mới; chỉ cần xác thực.
@@ -268,11 +279,11 @@ Không còn. Các quyết định dưới đây là phương án đề xuất, �
 6. **Thứ tự giữa các Course:** Lần giải gần nhất trong Course, mới trước (FR-004).
 7. **Độ khó ở luật 2:** Bằng hoặc cao hơn một bậc so với chính bài nền có chung Topic/Tag (FR-005).
 8. **Thứ tự trong luật 2:** Số Topic/Tag chung, rồi độ khó thấp trước, rồi slug (FR-006).
-9. **Số lượng:** Tối đa 10, luật 1 trước (FR-007, FR-008).
+9. **Số lượng:** Tối đa 10, trong đó tối đa 3 semantic (FR-007, FR-008, FR-016).
 10. **Lưu trữ:** Không lưu gợi ý hay lịch sử; tính lại mỗi yêu cầu (FR-011).
 11. **Bài đã giải nay bị ẩn:** Không làm bài nền, không được gợi ý.
 12. **Người chưa có tiến độ:** Danh sách rỗng, không có gợi ý khởi đầu.
-13. **Lý do gợi ý:** Trả kèm loại lý do và Course hoặc Topic/Tag liên quan (FR-009).
+13. **Lý do gợi ý:** Trả Course, bài nền semantic hoặc Topic/Tag liên quan (FR-009).
 
 ## Lịch sử sửa đổi
 
@@ -280,6 +291,7 @@ Không còn. Các quyết định dưới đây là phương án đề xuất, �
 | ---------- | --------- | ----------------------------------- | -------------------------------------------------------------- |
 | 2026-09-30 | 0.1       | DuongPham-Barca (cùng Claude Code)  | Đặc tả Recommendation ban đầu                                  |
 | 2026-09-30 | 1.0       | Chủ sở hữu sản phẩm (phê duyệt gộp) | Chốt 13 quyết định theo phương án đề xuất và phê duyệt LRN-007 |
+| 2026-11-29 | 1.1       | Codex theo yêu cầu chủ sở hữu       | Thêm embedding, exact KNN và lý do semantic                    |
 
 > `spec.md` mô tả CÁI GÌ. Chi tiết thư mục, class, cách hiện thực repository và thứ tự thực thi
 > thuộc về `plan.md`, trừ khi một ràng buộc kiến trúc bắt buộc phải nêu ở đây.

@@ -441,6 +441,14 @@ describe('Learning route transport', () => {
     expect(response.status).toHaveBeenCalledWith(200);
     expect(response.send).toHaveBeenCalledWith({ opaque: true });
   });
+  it('sets a private cache policy only for personal recommendations', async () => {
+    await proxy.forward(createRequest('GET', '/api/recommendations/'), response);
+    expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'private, no-store');
+
+    jest.clearAllMocks();
+    await proxy.forward(createRequest('GET', '/api/problems'), response);
+    expect(response.setHeader).not.toHaveBeenCalledWith('Cache-Control', 'private, no-store');
+  });
   it.each([
     ['GET', '/api/problemsX'],
     ['POST', '/api/problems-old'],

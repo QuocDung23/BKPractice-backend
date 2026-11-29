@@ -2,6 +2,16 @@
 
 > Cập nhật 2026-11-07: [LRN-008](../self-study/spec.md) thay thế mọi quy định về LECTURER, sở hữu riêng của người tạo, Class, Enrollment, Assignment và tiến độ theo lớp trong tài liệu này. Các yêu cầu còn lại vẫn áp dụng.
 
+## Bổ sung triển khai LRN-007 v1.1
+
+Module Recommendation giữ DDD + Hexagonal. Các mục bên dưới ghi thiết kế baseline v1.0 của truy vấn Course và Topic/Tag. Với v1.1, áp dụng các thay đổi sau cho thứ tự, contract và lưu trữ.
+
+- Route `GET /api/recommendations` dùng allowlist sẵn có. Gateway đặt `Cache-Control: private, no-store` cho phản hồi của route.
+- Adapter giữ một snapshot `REPEATABLE READ READ ONLY`. Use case lấy Course, lọc tối đa năm bài nền có vector hợp lệ, xếp hạng exact cosine bằng domain rồi bổ sung Topic/Tag. Tổng số tối đa 10, trong đó tối đa ba semantic.
+- Migration `1700000016000-CreateProblemEmbeddings` tạo bảng vector dẫn xuất. Batch chỉ mã hóa nội dung công khai bằng multilingual E5 Small. Kiểm tra fingerprint khi ghi và đọc để loại vector cũ.
+- DTO thêm `SIMILAR_SEMANTIC { basisProblem: { id, slug, title } }`. Swagger mô tả đúng ba loại lý do.
+- Xem [hướng dẫn batch, đánh giá và demo](../../../../tools/recommendation/README.md).
+
 ## Trạng thái
 
 Approved

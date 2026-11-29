@@ -1,0 +1,288 @@
+[
+  {
+    "id": "e5000000-0000-4000-8000-000000000001",
+    "slug": "recommendation-maze",
+    "title": "Thoát mê cung ít bước nhất",
+    "description": "Trong bản đồ ô vuông, từ S hãy đi đến T qua các ô trống. Mỗi lượt sang một trong bốn ô kề và tốn đúng một bước. Ô # là tường. Tính độ dài đường đi ít bước nhất. Đây là shortest path trên đồ thị không trọng số, có thể duyệt theo lớp từ S.",
+    "topicName": "Demo · Mê cung",
+    "inputSpecification": "Dòng đầu có số hàng R và số cột C (1 ≤ R, C ≤ 100). R dòng tiếp theo chứa . # S T, đúng một S và một T.",
+    "outputSpecification": "In số bước ít nhất hoặc -1 nếu không đến được T.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "3 3\nS..\n##.\n..T\n",
+        "expectedOutput": "4\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "2 2\nS#\n#T\n",
+        "expectedOutput": "-1\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000002",
+    "slug": "recommendation-word-ladder",
+    "title": "Biến đổi từ ít bước nhất",
+    "description": "Bạn có một từ bắt đầu và một từ đích. Mỗi lần đổi đúng một ký tự và từ mới phải nằm trong dictionary. Tìm số lượt biến đổi nhỏ nhất. Mỗi phép đổi có cùng chi phí, có thể dùng BFS để mở rộng các từ theo từng lớp.",
+    "topicName": "Demo · Chuỗi và từ điển",
+    "inputSpecification": "Dòng đầu có n (1 ≤ n ≤ 500). Dòng hai có từ đầu và từ đích, sau đó là n từ chữ thường. Tất cả từ có cùng độ dài từ 1 đến 10. Hai từ đầu và đích khác nhau.",
+    "outputSpecification": "In số lần đổi ít nhất hoặc -1 nếu không biến đổi được.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "6\nhit cog\nhot dot dog lot log cog\n",
+        "expectedOutput": "4\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "3\ncat dog\nbat bag dog\n",
+        "expectedOutput": "-1\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000003",
+    "slug": "recommendation-course-next",
+    "title": "Tổng thời gian luyện tập",
+    "description": "Cộng thời gian của các lượt luyện tập độc lập để biết tổng số phút. Mỗi giá trị có thể bằng 0.",
+    "topicName": "Demo · Tính toán cơ bản",
+    "inputSpecification": "Dòng đầu là n (1 ≤ n ≤ 100000). Dòng kế là n số nguyên không âm không quá 1000000.",
+    "outputSpecification": "In tổng n giá trị.",
+    "difficulty": "EASY",
+    "testCases": [
+      {
+        "input": "3\n5 0 8\n",
+        "expectedOutput": "13\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "2\n0 0\n",
+        "expectedOutput": "0\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000004",
+    "slug": "recommendation-factory",
+    "title": "Thời gian sản xuất tối thiểu",
+    "description": "Có nhiều máy hoạt động song song. Máy i làm được một sản phẩm sau mỗi a_i phút. Tìm thời gian nguyên nhỏ nhất để có ít nhất K sản phẩm. Predicate kiểm tra đủ sản phẩm đơn điệu, dùng binary search trên đáp án.",
+    "topicName": "Demo · Lập lịch sản xuất",
+    "inputSpecification": "Dòng đầu là n và K (1 ≤ n ≤ 100000, 1 ≤ K ≤ 1000000). Dòng hai là n số phút a_i (1 ≤ a_i ≤ 1000000).",
+    "outputSpecification": "In thời gian nhỏ nhất.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "3 7\n3 2 5\n",
+        "expectedOutput": "8\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "2 4\n3 3\n",
+        "expectedOutput": "6\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000005",
+    "slug": "recommendation-shipping",
+    "title": "Sức chứa xe nhỏ nhất",
+    "description": "Chở dãy kiện hàng theo đúng thứ tự trong nhiều nhất D chuyến. Mỗi chuyến chứa một đoạn liên tiếp. Tìm sức chứa C nhỏ nhất để đáp ứng. Khả năng chở xong là đơn điệu theo C, cho phép binary search trên sức chứa.",
+    "topicName": "Demo · Vận chuyển",
+    "inputSpecification": "Dòng đầu có n và D (1 ≤ D ≤ n ≤ 100000). Dòng sau là n trọng lượng nguyên dương không quá 1000000.",
+    "outputSpecification": "In sức chứa nhỏ nhất.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "5 3\n1 2 3 4 5\n",
+        "expectedOutput": "6\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "4 2\n4 2 3 1\n",
+        "expectedOutput": "6\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000006",
+    "slug": "recommendation-roads",
+    "title": "Đường đi ngắn nhất có phí",
+    "description": "Mỗi tuyến một chiều có phí dương khác nhau. Tìm đường từ thành phố 1 đến thành phố n với tổng phí nhỏ nhất, dù tuyến đó có nhiều chặng hơn. Dijkstra với priority queue cập nhật khoảng cách khi tìm thấy đường rẻ hơn.",
+    "topicName": "Demo · Mạng giao thông",
+    "inputSpecification": "Dòng đầu có n, m (2 ≤ n ≤ 10000, 0 ≤ m ≤ 50000). m dòng u v w biểu diễn cạnh 1 ≤ u,v ≤ n có phí 1 ≤ w ≤ 1000000.",
+    "outputSpecification": "In tổng phí nhỏ nhất hoặc -1 nếu không có đường.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "3 3\n1 3 7\n1 2 2\n2 3 3\n",
+        "expectedOutput": "5\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "3 1\n1 2 2\n",
+        "expectedOutput": "-1\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000007",
+    "slug": "recommendation-grid-tolls",
+    "title": "Tổng phí thấp nhất trên lưới",
+    "description": "Đi từ góc trên trái đến góc dưới phải qua bốn hướng. Khi bước vào một ô thì trả mức phí ghi trên ô. Mục tiêu là tổng phí nhỏ nhất, không tính ô xuất phát. Hãy dùng priority queue để duyệt theo tổng trọng số đường đi.",
+    "topicName": "Demo · Mê cung",
+    "inputSpecification": "Dòng đầu có R C (1 ≤ R,C ≤ 100). R dòng sau mỗi dòng có C số nguyên dương không quá 1000000.",
+    "outputSpecification": "In tổng phí tối thiểu để đến đích.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "2 3\n5 100 1\n1 1 1\n",
+        "expectedOutput": "3\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "1 1\n8\n",
+        "expectedOutput": "0\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000008",
+    "slug": "recommendation-range",
+    "title": "Tổng đoạn nhiều truy vấn",
+    "description": "Cho một dãy không đổi. Mỗi truy vấn yêu cầu tổng các phần tử từ L đến R, tính cả hai đầu. Tiền xử lý prefix sum để trả lời từng truy vấn trong O(1).",
+    "topicName": "Demo · Truy vấn trên mảng",
+    "inputSpecification": "Dòng đầu có n q (1 ≤ n,q ≤ 100000). Dòng hai có n số nguyên với trị tuyệt đối không quá 1000000. Sau đó là q dòng L R, 1 ≤ L ≤ R ≤ n.",
+    "outputSpecification": "In tổng mỗi truy vấn trên một dòng.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "4 2\n1 -2 3 4\n1 3\n2 4\n",
+        "expectedOutput": "2\n5\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "1 1\n-4\n1 1\n",
+        "expectedOutput": "-4\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000009",
+    "slug": "recommendation-rainfall",
+    "title": "Lượng mưa trong kỳ báo cáo",
+    "description": "Có lượng mưa đo mỗi ngày trong năm. Các báo cáo hỏi tổng lượng mưa từ ngày A đến B. Lưu tổng tích lũy từ đầu năm, rồi lấy hiệu hai mốc cho từng báo cáo.",
+    "topicName": "Demo · Thống kê thời tiết",
+    "inputSpecification": "Dòng đầu có số ngày n và số báo cáo q (1 ≤ n,q ≤ 100000). Dòng hai có n lượng mưa nguyên không âm, tối đa 1000000. q dòng sau là hai ngày A B, 1 ≤ A ≤ B ≤ n.",
+    "outputSpecification": "In tổng lượng mưa trong mỗi kỳ báo cáo.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "4 2\n3 0 7 2\n2 4\n1 2\n",
+        "expectedOutput": "9\n3\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "3 1\n0 0 0\n1 3\n",
+        "expectedOutput": "0\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000010",
+    "slug": "recommendation-pair",
+    "title": "Hai phần tử có tổng bằng K",
+    "description": "Cho dãy số đã sắp xếp tăng không nghiêm ngặt. Xác định có hai vị trí khác nhau mà tổng giá trị bằng K hay không. Dùng two pointers từ hai đầu để xử lý trong một lượt.",
+    "topicName": "Demo · Cặp giá trị",
+    "inputSpecification": "Dòng đầu có n và K (2 ≤ n ≤ 100000, |K| ≤ 2000000). Dòng hai có n số tăng không nghiêm ngặt, mỗi số có trị tuyệt đối không quá 1000000.",
+    "outputSpecification": "In YES nếu có cặp hoặc NO nếu không.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "5 8\n1 2 4 6 7\n",
+        "expectedOutput": "YES\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "3 8\n1 4 6\n",
+        "expectedOutput": "NO\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000011",
+    "slug": "recommendation-boat",
+    "title": "Ghép người qua sông",
+    "description": "Mỗi thuyền chở tối đa hai người và chịu tải W. Tìm số thuyền tối thiểu. Sau khi sort, xét người nhẹ nhất và người nặng nhất còn lại bằng hai con trỏ.",
+    "topicName": "Demo · Ghép chuyến",
+    "inputSpecification": "Dòng đầu có n và W (1 ≤ n ≤ 100000, 1 ≤ W ≤ 1000000). Dòng hai có n cân nặng nguyên từ 1 đến W.",
+    "outputSpecification": "In số thuyền tối thiểu.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "4 5\n2 4 3 2\n",
+        "expectedOutput": "3\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "4 6\n1 2 3 4\n",
+        "expectedOutput": "2\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  }
+]
