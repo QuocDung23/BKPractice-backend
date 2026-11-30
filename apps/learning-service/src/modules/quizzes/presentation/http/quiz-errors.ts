@@ -31,6 +31,8 @@ export const QUIZ_ERROR_CODES = {
   attemptFinished: 'QUIZ_ATTEMPT_FINISHED',
   attemptIncomplete: 'QUIZ_ATTEMPT_INCOMPLETE',
   attemptNotFinished: 'QUIZ_ATTEMPT_NOT_FINISHED',
+  xpRequiresPassedAttempt: 'QUIZ_XP_REQUIRES_PASS',
+  xpAlreadyAwarded: 'QUIZ_XP_ALREADY_AWARDED',
   difficultyInvalid: 'QUIZ_DIFFICULTY_INVALID',
   optionsCountInvalid: 'QUIZ_OPTIONS_COUNT_INVALID',
   optionIdsDuplicated: 'QUIZ_OPTION_IDS_DUPLICATED',
@@ -168,6 +170,14 @@ const QUIZ_MESSAGES: Readonly<Record<string, QuizMessageRule>> = {
   'Attempt is not finished': {
     code: QUIZ_ERROR_CODES.attemptNotFinished,
     message: 'Lượt làm bài chưa kết thúc nên chưa có kết quả. Hãy nộp bài trước.',
+  },
+  'Only a passed attempt earns XP': {
+    code: QUIZ_ERROR_CODES.xpRequiresPassedAttempt,
+    message: 'Chỉ lượt làm bài đã đạt mới được nhận XP.',
+  },
+  'XP is already awarded': {
+    code: QUIZ_ERROR_CODES.xpAlreadyAwarded,
+    message: 'Lượt làm bài này đã được cấp XP.',
   },
   'Invalid difficulty': {
     code: QUIZ_ERROR_CODES.difficultyInvalid,

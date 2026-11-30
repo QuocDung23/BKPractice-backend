@@ -467,8 +467,10 @@ Nguồn: [spec 1.7, Approved](./spec.md), [plan](./plan.md) và quyết định 
 ## Amendment 1.7 — XP Quiz và leaderboard (verification pending)
 
 Code cho độ khó revision, award trong finish, summary response và leaderboard projection đã được
-triển khai; `pnpm typecheck` pass. Các task dưới đây còn mở vì chưa chạy test hoặc migration trên
-PostgreSQL. Xem [worked entry](../../../worked/learning/quizzes/2026-11-27-quiz-xp-implementation.md).
+triển khai. Catalog có mã riêng cho hai invariant XP và test quét mọi literal QuizError đã pass.
+T070–T073 vẫn mở chờ kiểm thử acceptance và migration trên PostgreSQL; T074 còn mở. Xem
+[worked entry XP](../../../worked/learning/quizzes/2026-11-27-quiz-xp-implementation.md) và
+[worked entry catalog](../../../worked/learning/quizzes/2026-11-30-quiz-xp-error-catalog.md).
 
 - [ ] **LRN-009-T070 — Độ khó Quiz revision.** Lưu/đọc `EASY`/`MEDIUM`/`HARD` trên revision,
       bất biến sau publish; migration gán `EASY` cho revision cũ mà không cấp XP. Kiểm draft update,
