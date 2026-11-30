@@ -20,11 +20,11 @@ import {
 import { GetSubmissionDetailUseCase } from '@submission/modules/submissions/application/get-submission-detail.use-case';
 import { ListSubmissionHistoryUseCase } from '@submission/modules/submissions/application/list-submission-history.use-case';
 import { SubmitCodeUseCase } from '@submission/modules/submissions/application/submit-code.use-case';
-import { AlreadySubmittedError } from '@submission/modules/submissions/domain/already-submitted.error';
 import {
   JudgePackageUnavailableError,
   ProblemNotSubmittableError,
 } from '@submission/modules/submissions/domain/ports/learning-judge-package.port';
+import { SubmissionInProgressError } from '@submission/modules/submissions/domain/submission-in-progress.error';
 import {
   PROBLEM_SUBMISSION_STATES,
   type ProblemSubmissionState,
@@ -56,7 +56,7 @@ export class SubmissionsController {
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiAcceptedResponse({ type: SubmitCodeResponseDto })
   @ApiConflictResponse({
-    description: 'The problem is already solved or a submission is being graded.',
+    description: 'A submission for this problem is still awaiting a verdict.',
   })
   async submit(
     @TrustedOwner() ownerId: string,
@@ -72,12 +72,8 @@ export class SubmissionsController {
       if (error instanceof JudgePackageUnavailableError) {
         throw createSubmissionError(SUBMISSION_ERRORS.judgePackageUnavailable);
       }
-      if (error instanceof AlreadySubmittedError) {
-        throw createSubmissionError(
-          error.state === 'SOLVED'
-            ? SUBMISSION_ERRORS.alreadySubmitted
-            : SUBMISSION_ERRORS.submissionInProgress,
-        );
+      if (error instanceof SubmissionInProgressError) {
+        throw createSubmissionError(SUBMISSION_ERRORS.submissionInProgress);
       }
       throw error;
     }
@@ -89,9 +85,13 @@ export class SubmissionsController {
   @ApiOkResponse({
     schema: {
       type: 'object',
-      required: ['state', 'submissionId'],
+      required: ['state', 'solved', 'submissionId'],
       properties: {
         state: { type: 'string', enum: [...PROBLEM_SUBMISSION_STATES] },
+        solved: {
+          type: 'boolean',
+          description: 'An earlier submission was accepted. Never blocks a new submission.',
+        },
         submissionId: { type: 'string', format: 'uuid', nullable: true },
       },
     },

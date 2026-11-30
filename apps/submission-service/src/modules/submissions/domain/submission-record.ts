@@ -17,10 +17,16 @@ export enum SubmissionStatus {
   InternalError = 'INTERNAL_ERROR',
 }
 
-export const PROBLEM_SUBMISSION_STATES = ['READY', 'JUDGING', 'SOLVED'] as const;
+export const PROBLEM_SUBMISSION_STATES = ['READY', 'JUDGING'] as const;
 
+/**
+ * SUB-002-FR-025: solving a problem no longer blocks submitting, so `solved` is reported next to
+ * `state` instead of being one of its values. Only `JUDGING` blocks a new submission.
+ */
 export interface ProblemSubmissionState {
   readonly state: (typeof PROBLEM_SUBMISSION_STATES)[number];
+  readonly solved: boolean;
+  /** The attempt awaiting a verdict, else the accepted one, else null. */
   readonly submissionId: string | null;
 }
 
@@ -116,6 +122,33 @@ export function isTerminal(status: SubmissionStatus): status is TerminalSubmissi
 
 export function canProduceWrongAnswer(kind: SubmissionKind): boolean {
   return kind === SubmissionKind.Submit;
+}
+
+export interface ObservableResultFields {
+  readonly score: number | null;
+  readonly passedTests: number | null;
+  readonly totalTests: number | null;
+  readonly runtimeMs: number | null;
+  readonly memoryKb: number | null;
+}
+
+/**
+ * SUB-003-FR-010: a record without a final verdict reports its result fields as absent, never as 0.
+ * The history list and the detail view share this one rule so they cannot drift apart.
+ */
+export function readObservableResult(
+  record: { readonly status: SubmissionStatus } & ObservableResultFields,
+): ObservableResultFields {
+  if (!isTerminal(record.status)) {
+    return { score: null, passedTests: null, totalTests: null, runtimeMs: null, memoryKb: null };
+  }
+  return {
+    score: record.score,
+    passedTests: record.passedTests,
+    totalTests: record.totalTests,
+    runtimeMs: record.runtimeMs,
+    memoryKb: record.memoryKb,
+  };
 }
 
 export type SubmitVerdictStatus = Exclude<TerminalSubmissionStatus, SubmissionStatus.Executed>;

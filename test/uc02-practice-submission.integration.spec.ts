@@ -878,11 +878,12 @@ databaseTests('UC02 practice API - Gateway, Submission and PostgreSQL', () => {
       expect(dup.status).toBe(401);
     });
 
-    it('[SUB-15] blocks concurrent grading, allows a retry after a wrong answer and locks after Accepted', async () => {
+    it('[SUB-15] blocks only while a verdict is pending and keeps accepting attempts after Accepted', async () => {
       const bearer = await token(student);
       const statusPath = `/api/submissions/problems/${problemId}/status`;
       expect((await gw('GET', statusPath, { token: bearer })).body).toEqual({
         state: 'READY',
+        solved: false,
         submissionId: null,
       });
       const results = await Promise.all([
@@ -900,10 +901,12 @@ databaseTests('UC02 practice API - Gateway, Submission and PostgreSQL', () => {
       ]);
       expect((await gw('GET', statusPath, { token: bearer })).body).toEqual({
         state: 'JUDGING',
+        solved: false,
         submissionId: firstId,
       });
       expect((await gw('GET', statusPath, { token: await token(other) })).body).toEqual({
         state: 'READY',
+        solved: false,
         submissionId: null,
       });
 
@@ -914,21 +917,39 @@ databaseTests('UC02 practice API - Gateway, Submission and PostgreSQL', () => {
       });
       expect((await gw('GET', statusPath, { token: bearer })).body).toEqual({
         state: 'READY',
-        submissionId: firstId,
+        solved: false,
+        submissionId: null,
       });
       expect(await rows('SELECT 1 FROM submission_accepted_outbox')).toHaveLength(0);
 
       const correctId = await submitOk();
       await feedVerdict(correctId, 'SUBMIT', { status: 'ACCEPTED', passedTests: 2, totalTests: 2 });
       expect((await gw('GET', statusPath, { token: bearer })).body).toEqual({
-        state: 'SOLVED',
+        state: 'READY',
+        solved: true,
         submissionId: correctId,
       });
-      const repeat = await gw('POST', '/api/submissions', { token: bearer, body: submitBody() });
-      expect(repeat.status).toBe(409);
-      expect(repeat.body.code).toBe('SUBMISSION_ALREADY_SUBMITTED');
-      expect(judge.jobs).toHaveLength(2);
+
+      // SUB-002-FR-025: solving the problem must not stop a further attempt.
+      const again = await gw('POST', '/api/submissions', { token: bearer, body: submitBody() });
+      expect(again.status).toBe(202);
+      const againId = again.body.id as string;
+      expect((await gw('GET', statusPath, { token: bearer })).body).toEqual({
+        state: 'JUDGING',
+        solved: true,
+        submissionId: againId,
+      });
+      expect(judge.jobs).toHaveLength(3);
+      // The earlier accepted record is untouched and progress was recorded exactly once so far.
       expect(await rows('SELECT 1 FROM submission_accepted_outbox')).toHaveLength(1);
+
+      await feedVerdict(againId, 'SUBMIT', { status: 'ACCEPTED', passedTests: 2, totalTests: 2 });
+      // A second accepted record emits its own event; Learning keeps progress idempotent per
+      // eventId, so XP is not awarded twice (LRN-006).
+      expect(await rows('SELECT 1 FROM submission_accepted_outbox')).toHaveLength(2);
+      expect(await counts.count([student], [problemId])).toEqual([
+        { userId: student, problemId, count: 3 },
+      ]);
       await submitOk(other);
     });
 
