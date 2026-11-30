@@ -75,6 +75,7 @@ interface Quiz {
   chapterKey: string;
   title: string;
   description: string;
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
   createdBy: string;
   clientRequestId: string;
   requestHash: string;
@@ -125,6 +126,7 @@ function readFixtures() {
     quizzes.length !== 125 ||
     quizzes.some(
       (quiz) =>
+        !['EASY', 'MEDIUM', 'HARD'].includes(quiz.difficulty) ||
         quiz.questions.length !== 10 ||
         new Set(quiz.questions.map((q) => q.questionId)).size !== 10,
     )
@@ -160,6 +162,42 @@ function readFixtures() {
     )
   )
     throw new SeedDataError('A quiz references a missing question or revision.');
+
+  const difficultyByQuizOrder = ['EASY', 'EASY', 'MEDIUM', 'MEDIUM', 'HARD'] as const;
+  for (const chapter of chapters) {
+    const chapterQuizzes = quizzes
+      .filter((quiz) => quiz.chapterKey === chapter.key)
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+    if (
+      chapterQuizzes.some(
+        (quiz, index) =>
+          quiz.title !== `Quiz ${index + 1}` || quiz.difficulty !== difficultyByQuizOrder[index],
+      )
+    )
+      throw new SeedDataError(`Chapter ${chapter.key} has invalid Quiz titles or difficulty.`);
+
+    for (const quiz of chapterQuizzes) {
+      const questionDifficultyCounts = { EASY: 0, MEDIUM: 0, HARD: 0 };
+      for (const item of quiz.questions) {
+        const question = questionsById.get(item.questionId)!;
+        questionDifficultyCounts[question.difficulty] += 1;
+      }
+      if (questionDifficultyCounts[quiz.difficulty] < 5)
+        throw new SeedDataError(`Quiz ${quiz.key} does not match its difficulty.`);
+    }
+
+    for (let i = 0; i < chapterQuizzes.length; i++)
+      for (let j = i + 1; j < chapterQuizzes.length; j++) {
+        const questionIds = new Set(chapterQuizzes[i]!.questions.map((item) => item.questionId));
+        const overlap = chapterQuizzes[j]!.questions.filter((item) =>
+          questionIds.has(item.questionId),
+        ).length;
+        if (overlap > 3)
+          throw new SeedDataError(
+            `Quizzes ${chapterQuizzes[i]!.key} and ${chapterQuizzes[j]!.key} overlap too much.`,
+          );
+      }
+  }
   return { courses, problems, questions, quizzes };
 }
 
@@ -415,8 +453,26 @@ async function seedLearning(manager: EntityManager): Promise<void> {
   await insertRows(
     manager,
     'quiz_revisions',
-    ['id', 'quiz_id', 'revision', 'title', 'description', 'published_at', 'created_at'],
-    quizzes.map((q) => [q.revisionId, q.id, 1, q.title, q.description, q.publishedAt, createdAt]),
+    [
+      'id',
+      'quiz_id',
+      'revision',
+      'title',
+      'description',
+      'difficulty',
+      'published_at',
+      'created_at',
+    ],
+    quizzes.map((q) => [
+      q.revisionId,
+      q.id,
+      1,
+      q.title,
+      q.description,
+      q.difficulty,
+      q.publishedAt,
+      createdAt,
+    ]),
   );
   await insertRows(
     manager,
