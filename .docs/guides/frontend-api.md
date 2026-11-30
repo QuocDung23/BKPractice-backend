@@ -71,6 +71,21 @@ Do not store access or refresh tokens in browser storage for the web flow.
 - Submission routes include `/api/submissions` and `/api/run`. Submission
   results arrive asynchronously.
 
+`GET /api/submissions/problems/:problemId/status` reports whether the signed-in
+user may submit that problem right now:
+
+```json
+{ "state": "READY", "solved": true, "submissionId": "7b1f…" }
+```
+
+`state` is `READY` or `JUDGING`. Disable the submit button only while `state` is
+`JUDGING`: a user keeps exactly one submission awaiting a verdict per problem,
+and submitting again is rejected with `409 SUBMISSION_IN_PROGRESS`. `solved`
+says whether any earlier submission was accepted; it is for the solved badge and
+never blocks submitting, so a user may keep submitting new solutions after
+solving a problem. `submissionId` is the public id of the submission awaiting a
+verdict, or of the accepted one when there is none pending, else `null`.
+
 For live submission results, connect Socket.IO to namespace `/submissions` on
 the same origin, using the default transport path `/socket.io`. Listen for
 `submission.result`. The browser session cookie authenticates the connection.

@@ -39,16 +39,45 @@ và [`docs/architecture/submission-service.md`](../../../architecture/submission
 use case, cùng repository, judge-job, learning-client, realtime và accepted-event port. Kế hoạch này
 bám đúng danh sách đó.
 
-## Nộp lại sau khi chấm thất bại
+## Nộp lại không giới hạn — 2026-11-29
 
-Luồng được chủ sở hữu xác nhận ngày 2026-11-24. Mỗi tài khoản có tối đa một lượt đang chấm trên
-mỗi bài. Kết quả thất bại giải phóng lượt, còn `ACCEPTED` khóa nộp cho bài đã giải. Submission ghi
-phán quyết và cập nhật khóa trong cùng thao tác ghi. Sự kiện `submission.accepted` dùng contract
-hiện có, Learning ghi XP cho lần giải đúng đầu tiên.
+Chủ sở hữu chốt ngày 2026-11-29: nộp lại không giới hạn, kể cả sau khi đã giải đúng
+(SUB-002-FR-025). Khoá duy nhất còn lại là tối đa một lượt đang chờ phán quyết trên mỗi cặp người
+học và Problem (SUB-002-FR-024). Bản chốt ngày 2026-11-24 khóa bài sau `ACCEPTED`; quy tắc đó trái
+`SUB-002-FR-022` của spec Approved và đã bị bỏ.
 
-`GET /api/submissions/problems/:problemId/status` trả `state` và `submissionId` cho chủ sở hữu đã
-xác thực. `READY` cho phép nộp, `JUDGING` biểu thị một lượt đang chờ kết quả, `SOLVED` biểu thị một
-lượt đã đạt `ACCEPTED`. Migration chuyển đổi khóa của các bản ghi có sẵn và giữ lịch sử nộp.
+Ràng buộc một-lượt-đang-chờ được thực thi bằng một partial unique index đọc thẳng `status`, thay cho
+cột `official_attempt` của bản chốt cũ:
+
+```sql
+CREATE UNIQUE INDEX "UQ_submissions_open_attempt"
+  ON "submissions" ("user_id", "problem_id")
+  WHERE "kind" = 'SUBMIT' AND "status" IN ('PENDING', 'QUEUED', 'RUNNING');
+```
+
+Chọn cách này vì ô khoá tự nhả trong chính câu `UPDATE` ghi phán quyết, với mọi phán quyết kể cả
+`ACCEPTED`, và cũng tự nhả khi watchdog hết hạn hoặc khi phát job thất bại. Cột boolean của bản chốt
+cũ phải được gán tay ở ba chỗ (`applySubmitVerdictOnce`, `markFailedToDispatch`,
+`expireStaleSubmissions`), nên một code path bỏ sót sẽ khoá người học vĩnh viễn — đúng lớp lỗi đã
+sinh ra hành vi khóa sau `ACCEPTED`. Index vẫn là chốt ở tầng lưu trữ nên hai yêu cầu đồng thời chỉ
+một cái thắng; cái thua nhận lỗi `23505` và được map thành xung đột.
+
+`GET /api/submissions/problems/:problemId/status` trả cho chủ sở hữu đã xác thực:
+
+```json
+{ "state": "READY" | "JUDGING", "solved": true, "submissionId": "uuid hoặc null" }
+```
+
+`solved` tách khỏi `state` vì đã giải đúng không còn là lý do chặn nộp. `submissionId` là mã công
+khai của lượt đang chờ khi `state` là `JUDGING`, ngược lại là của lượt `ACCEPTED` nếu có. Giá trị
+`SOLVED` của `state` bị bỏ, nên đây là breaking change với frontend.
+
+Truy vấn trạng thái phải là một truy vấn tổng hợp, không phải `LIMIT 1` theo thứ tự ưu tiên: khi
+người học đã giải đúng rồi nộp tiếp thì tồn tại đồng thời một dòng `ACCEPTED` và một dòng đang mở,
+nên cách lấy một dòng duy nhất sẽ bỏ sót lượt đang chấm.
+
+Sự kiện `submission.accepted` giữ contract hiện có; Learning ghi XP cho lần giải đúng đầu tiên nhờ
+`problem_progress` một dòng mỗi người học và bài, idempotent theo `eventId`.
 
 ## Ảnh hưởng tới mã nguồn hiện có
 

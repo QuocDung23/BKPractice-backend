@@ -48,8 +48,10 @@ Quyết định sản phẩm đã chốt cho phiên bản này và ràng buộc 
 
 - **Submission kiểm tra ngôn ngữ đang bật.** SUB-002 MUST từ chối một lời giải dùng ngôn ngữ chưa
   được bật cho Problem đó, thay vì để Judge loại bỏ sau khi đã tạo việc.
-- **Không giới hạn tần suất ở phiên bản này.** SUB-002 MUST NOT tự áp đặt hạn mức nộp bài theo người
-  dùng. Rủi ro do việc này được ghi nhận tường minh.
+- **Không giới hạn tần suất ở phiên bản này.** SUB-002 MUST NOT tự áp đặt hạn mức nộp bài theo thời
+  gian. Rủi ro do việc này được ghi nhận tường minh. Ràng buộc một lượt đang chờ phán quyết
+  (SUB-002-FR-024) không phải hạn mức tần suất: nó không đếm số lần nộp trong một khoảng thời gian
+  và được nhả ngay khi lượt đó có phán quyết.
 
 Mã nguồn hiện tại đã có một hành vi Submit cơ bản: lấy gói judge từ Learning, lưu bản ghi ở trạng
 thái `QUEUED`, phát `judge.request`, và khi không phát được thì ghi nhận `INTERNAL_ERROR`. Đó là nền
@@ -133,6 +135,16 @@ tảng hành vi, không phải một đặc tả `SUB-002` đã Approved.
 - **SUB-002-FR-023 — Không thuộc phạm vi Run:** Lời giải gửi qua Run MUST NOT tạo ra kết quả chính
   thức. Run không được phát `submission.accepted` và không làm thay đổi tiến độ; xem
   [SUB-001](../run-code/spec.md).
+- **SUB-002-FR-024 — Tối đa một lượt đang chờ kết quả:** Một người học MUST NOT có hai bản ghi nộp
+  bài chính thức cùng ở trạng thái chưa có phán quyết cho cùng một Problem. Đây là chốt chống chạy
+  đồng thời để một người học không làm ngập hàng đợi Judge, KHÔNG phải một hạn mức tần suất: ngay
+  khi lượt đang chờ nhận một phán quyết bất kỳ, kể cả `ACCEPTED`, người học MUST nộp lại được.
+  Ràng buộc này MUST được thực thi ở tầng lưu trữ, nên khi hai yêu cầu chạy đồng thời thì nhiều nhất
+  một yêu cầu tạo được bản ghi; yêu cầu còn lại bị từ chối và MUST NOT tạo bản ghi.
+- **SUB-002-FR-025 — Giải đúng không khoá việc nộp lại:** Một Problem mà người học đã giải đúng
+  MUST vẫn nhận thêm lời giải mới từ người học đó. Submission MUST NOT từ chối một lời giải chỉ vì
+  đã tồn tại một bản ghi `ACCEPTED` của cùng người học cho Problem đó. Việc nộp lại MUST NOT thay
+  đổi bản ghi cũ và MUST NOT làm tiến độ học tập được tính thêm lần nữa.
 
 ## Quy tắc nghiệp vụ
 
@@ -269,29 +281,30 @@ mà không làm hỏng bản ghi.
 
 ## Tình huống lỗi
 
-| Trường hợp                                                                   | Hành vi quan sát được                                                                       |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Thiếu hoặc sai access token khi nộp bài                                      | `401`; không tạo bản ghi                                                                    |
-| Problem không tồn tại                                                        | `404` từ gói judge được ánh xạ thành lỗi Problem/ngôn ngữ không sẵn sàng; không tạo bản ghi |
-| Problem chưa ở trạng thái cho phép nộp bài                                   | Cùng lỗi Problem/ngôn ngữ không sẵn sàng; không tạo bản ghi                                 |
-| Ngôn ngữ không thuộc danh mục dùng chung                                     | Lỗi kiểm tra dữ liệu; không tạo bản ghi, không gọi Judge                                    |
-| Ngôn ngữ chưa được bật cho Problem                                           | Cùng lỗi Problem/ngôn ngữ không sẵn sàng; không tạo việc cho Judge                          |
-| Mã nguồn rỗng hoặc vượt giới hạn độ dài                                      | Lỗi kiểm tra dữ liệu; không tạo bản ghi, không gọi Judge                                    |
-| Cố cung cấp Test Case, `expectedOutput`, harness, giới hạn hoặc lệnh runtime | Trường bị từ chối; không thể thay đổi việc chấm                                             |
-| Cố cung cấp trạng thái, điểm số, chủ sở hữu, vai trò hay quyền               | Trường bị từ chối; không thể ảnh hưởng tới vòng đời hay phân quyền                          |
-| Không lấy được gói dữ liệu judge từ Learning                                 | Yêu cầu lỗi trước khi tạo bản ghi; không gọi Judge                                          |
-| Không phát được việc cho Judge                                               | Bản ghi đã tạo kết thúc ở `INTERNAL_ERROR` và hiện trong lịch sử                            |
-| Judge không trả kết quả trong 10 phút                                        | Watchdog chuyển bản ghi còn chờ sang `INTERNAL_ERROR`                                       |
-| Kết quả phán quyết không hợp lệ về mặt hình thức                             | Bản ghi giữ trạng thái trước đó; Submission ghi nhận lỗi nội bộ, không ghi dữ liệu rác      |
-| Kết quả phán quyết về một bản ghi không tồn tại                              | Bản ghi không hợp lệ bị loại; Submission ghi nhận lỗi nội bộ                                |
-| Kết quả phán quyết cho bản ghi đã ở trạng thái cuối cùng                     | Trạng thái và dữ liệu giữ nguyên; không tạo bản ghi kết quả trùng                           |
-| Hai lần xử lý kết quả cho cùng một bản ghi chạy đồng thời                    | Nhiều nhất một lần áp dụng; trạng thái cuối nhất quán                                       |
-| Broker nhận event nhưng relay sập trước khi đánh dấu outbox                  | Relay MAY phát lại cùng `eventId`; Learning bỏ qua hiệu ứng trùng                           |
-| Sự kiện tiến độ chưa phát được                                               | Outbox còn pending và relay thử lại; không mất ý định phát                                  |
-| Cố đọc hoặc sửa một bản ghi nộp bài của người khác                           | Bị từ chối; không lộ sự tồn tại của bản ghi                                                 |
-| Cố sửa mã nguồn của một bản ghi nộp bài đã tạo                               | Thao tác không tồn tại trong phạm vi SUB-002; bản ghi giữ nguyên                            |
-| Redis hoặc luồng realtime không sẵn sàng                                     | Bản ghi vẫn hoàn tất, sự kiện tiến độ vẫn được phát, chỉ thiếu thông báo realtime           |
-| Lỗi lưu trữ hoặc lỗi phụ thuộc ngoài dự kiến                                 | Quy ước lỗi chuẩn hoá hiện có, không kèm nội dung ẩn hay chi tiết xuyên service             |
+| Trường hợp                                                                   | Hành vi quan sát được                                                                        |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Thiếu hoặc sai access token khi nộp bài                                      | `401`; không tạo bản ghi                                                                     |
+| Problem không tồn tại                                                        | `404` từ gói judge được ánh xạ thành lỗi Problem/ngôn ngữ không sẵn sàng; không tạo bản ghi  |
+| Problem chưa ở trạng thái cho phép nộp bài                                   | Cùng lỗi Problem/ngôn ngữ không sẵn sàng; không tạo bản ghi                                  |
+| Ngôn ngữ không thuộc danh mục dùng chung                                     | Lỗi kiểm tra dữ liệu; không tạo bản ghi, không gọi Judge                                     |
+| Ngôn ngữ chưa được bật cho Problem                                           | Cùng lỗi Problem/ngôn ngữ không sẵn sàng; không tạo việc cho Judge                           |
+| Mã nguồn rỗng hoặc vượt giới hạn độ dài                                      | Lỗi kiểm tra dữ liệu; không tạo bản ghi, không gọi Judge                                     |
+| Cố cung cấp Test Case, `expectedOutput`, harness, giới hạn hoặc lệnh runtime | Trường bị từ chối; không thể thay đổi việc chấm                                              |
+| Cố cung cấp trạng thái, điểm số, chủ sở hữu, vai trò hay quyền               | Trường bị từ chối; không thể ảnh hưởng tới vòng đời hay phân quyền                           |
+| Không lấy được gói dữ liệu judge từ Learning                                 | Yêu cầu lỗi trước khi tạo bản ghi; không gọi Judge                                           |
+| Không phát được việc cho Judge                                               | Bản ghi đã tạo kết thúc ở `INTERNAL_ERROR` và hiện trong lịch sử                             |
+| Nộp khi người học còn một lượt chưa có phán quyết cho cùng Problem           | Xung đột theo SUB-002-FR-024; không tạo bản ghi; nộp lại được ngay khi lượt đó có phán quyết |
+| Judge không trả kết quả trong 10 phút                                        | Watchdog chuyển bản ghi còn chờ sang `INTERNAL_ERROR`                                        |
+| Kết quả phán quyết không hợp lệ về mặt hình thức                             | Bản ghi giữ trạng thái trước đó; Submission ghi nhận lỗi nội bộ, không ghi dữ liệu rác       |
+| Kết quả phán quyết về một bản ghi không tồn tại                              | Bản ghi không hợp lệ bị loại; Submission ghi nhận lỗi nội bộ                                 |
+| Kết quả phán quyết cho bản ghi đã ở trạng thái cuối cùng                     | Trạng thái và dữ liệu giữ nguyên; không tạo bản ghi kết quả trùng                            |
+| Hai lần xử lý kết quả cho cùng một bản ghi chạy đồng thời                    | Nhiều nhất một lần áp dụng; trạng thái cuối nhất quán                                        |
+| Broker nhận event nhưng relay sập trước khi đánh dấu outbox                  | Relay MAY phát lại cùng `eventId`; Learning bỏ qua hiệu ứng trùng                            |
+| Sự kiện tiến độ chưa phát được                                               | Outbox còn pending và relay thử lại; không mất ý định phát                                   |
+| Cố đọc hoặc sửa một bản ghi nộp bài của người khác                           | Bị từ chối; không lộ sự tồn tại của bản ghi                                                  |
+| Cố sửa mã nguồn của một bản ghi nộp bài đã tạo                               | Thao tác không tồn tại trong phạm vi SUB-002; bản ghi giữ nguyên                             |
+| Redis hoặc luồng realtime không sẵn sàng                                     | Bản ghi vẫn hoàn tất, sự kiện tiến độ vẫn được phát, chỉ thiếu thông báo realtime            |
+| Lỗi lưu trữ hoặc lỗi phụ thuộc ngoài dự kiến                                 | Quy ước lỗi chuẩn hoá hiện có, không kèm nội dung ẩn hay chi tiết xuyên service              |
 
 SUB-002 không đưa ra cấu trúc lỗi mới. Tuần tự hoá ở tầng truyền tải tuân theo quy ước
 Gateway/Submission/NestJS hiện có.
@@ -300,8 +313,11 @@ Gateway/Submission/NestJS hiện có.
 
 - Một lời giải có thể nhận `ACCEPTED` với điểm Judge bằng 0 hoặc `null`. `ACCEPTED` là quy tắc
   trạng thái; event tiến độ vẫn mang `score = 100` theo LRN-006.
-- Nhiều nộp bài gần như đồng thời của cùng một người học được chấp nhận đồng thời. Ở phiên bản này
-  không có hạn mức, nên thứ tự chấm là bất đảm bảo.
+- Nhiều nộp bài gần như đồng thời của cùng một người học cho cùng một Problem: nhiều nhất một yêu
+  cầu tạo được bản ghi theo SUB-002-FR-024, các yêu cầu còn lại bị từ chối. Với các Problem khác
+  nhau thì không có ràng buộc này, nên thứ tự chấm giữa chúng là bất đảm bảo.
+- Một người học có thể nộp lại cùng một Problem bao nhiêu lần cũng được, kể cả sau khi đã giải đúng.
+  Mỗi lần là một bản ghi mới trong lịch sử; chỉ lần giải đúng đầu tiên ảnh hưởng tới tiến độ.
 - Thứ tự mà các kết quả về không nhất thiết khớp với thứ tự gửi. Mỗi bản ghi được xử lý độc lập, nên
   một lời giải sai vẫn có thể chấm trước một lời giải đúng của cùng người học.
 - Với cùng một người học và cùng một Problem, một `submission.accepted` thứ hai vẫn được phát vì nó
@@ -411,6 +427,12 @@ Gateway/Submission/NestJS hiện có.
   thì thao tác đó không tồn tại trong phạm vi SUB-002 và bản ghi giữ nguyên mã nguồn ban đầu.
 - **SUB-002-AC-020:** Cho trước một bản ghi nộp bài của một người học, khi người khác thử đọc hoặc sửa
   nó, thì thao tác bị từ chối mà không lộ sự tồn tại của bản ghi.
+- **SUB-002-AC-021:** Cho trước một người học đã có một bản ghi `ACCEPTED` cho một Problem, khi họ
+  nộp một lời giải mới cho Problem đó, thì yêu cầu được chấp nhận, một bản ghi mới được tạo, bản ghi
+  cũ giữ nguyên, và tiến độ học tập không thay đổi lần nữa.
+- **SUB-002-AC-022:** Cho trước hai yêu cầu nộp bài đồng thời của cùng một người học cho cùng một
+  Problem khi người đó chưa có lượt nào đang chờ, khi cả hai hoàn tất, thì đúng một yêu cầu tạo được
+  bản ghi và yêu cầu còn lại bị từ chối mà không tạo bản ghi.
 
 ## Ngoài phạm vi
 
@@ -430,7 +452,7 @@ Gateway/Submission/NestJS hiện có.
 - Lưu nháp mã nguồn, tự động lưu, và đồng bộ mã giữa các thiết bị
 - Sửa, ghi đè, xoá hoặc rút lại một bản ghi nộp bài đã tạo
 - Xếp hạng, bảng xếp hạng và tranh giành Problem
-- Hạn mức tần suất, giới hạn số việc chờ theo người dùng, và trả `429` tại Submission
+- Hạn mức tần suất theo thời gian và trả `429` tại Submission; nếu cần thì đặt ở Gateway
 - Xác định đạo văn, chống sao chép mã giữa những người học khác nhau, và phân tích tương đối
 - Bất kỳ microservice Submit riêng nào; Submit thuộc Submission
 - Bảo đảm broker giao vật lý chính xác một lần; v1 dùng outbox phát at-least-once và Learning
@@ -474,12 +496,18 @@ LRN-006. Không dùng `RUNNING`, không quyền riêng, không quota hoặc idem
 bản ghi mới. Learning lỗi thì từ chối trước khi tạo bản ghi; phát job lỗi thì bản ghi kết thúc
 `INTERNAL_ERROR`; watchdog 10 phút xử lý bản ghi treo. Submission không lưu điểm Assignment riêng.
 
+Chốt ngày 2026-11-29: nộp lại không giới hạn, kể cả sau khi đã giải đúng, theo thông lệ của các
+platform luyện tập code. Khoá duy nhất còn lại là tối đa một lượt đang chờ phán quyết trên mỗi cặp
+người học và Problem (SUB-002-FR-024), thực thi ở tầng lưu trữ. Hạn mức tần suất vẫn không thuộc
+Submission; nếu cần thì đặt ở Gateway theo SUB-001-SR-009.
+
 ## Lịch sử sửa đổi
 
-| Ngày       | Phiên bản | Tác giả/Người review        | Tóm tắt                                                 |
-| ---------- | --------- | --------------------------- | ------------------------------------------------------- |
-| 2026-09-29 | 0.1       | Codex / TBD                 | Đặc tả Nộp bài chính thức ban đầu ở trạng thái Proposed |
-| 2026-09-30 | 1.0       | Chủ sở hữu sản phẩm / Codex | Phê duyệt Submit, outbox và contract điểm tiến độ       |
+| Ngày       | Phiên bản | Tác giả/Người review         | Tóm tắt                                                     |
+| ---------- | --------- | ---------------------------- | ----------------------------------------------------------- |
+| 2026-09-29 | 0.1       | Codex / TBD                  | Đặc tả Nộp bài chính thức ban đầu ở trạng thái Proposed     |
+| 2026-09-30 | 1.0       | Chủ sở hữu sản phẩm / Codex  | Phê duyệt Submit, outbox và contract điểm tiến độ           |
+| 2026-11-29 | 1.1       | Chủ sở hữu sản phẩm / Claude | Nộp lại không giới hạn; thêm FR-024, FR-025, AC-021, AC-022 |
 
 > `spec.md` mô tả CÁI GÌ. Controller, DTO, entity, aggregate, repository, migration, hình dạng
 > lưu trữ, hợp đồng message và thứ tự thực thi thuộc về `plan.md`.
