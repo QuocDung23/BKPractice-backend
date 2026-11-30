@@ -68,6 +68,20 @@ describe('quiz error catalog', () => {
       'QUIZ_OPTIONS_COUNT_INVALID',
       'Mỗi câu hỏi cần có từ 2 đến 6 đáp án.',
     ],
+    [
+      'INVALID',
+      'Only a passed attempt earns XP',
+      400,
+      'QUIZ_XP_REQUIRES_PASS',
+      'Chỉ lượt làm bài đã đạt mới được nhận XP.',
+    ],
+    [
+      'INVALID',
+      'XP is already awarded',
+      400,
+      'QUIZ_XP_ALREADY_AWARDED',
+      'Lượt làm bài này đã được cấp XP.',
+    ],
   ] as const)('maps %s "%s" to %i %s', (kind, message, status, code, expected) => {
     const descriptor = describeQuizException(new QuizError(kind, message));
 
