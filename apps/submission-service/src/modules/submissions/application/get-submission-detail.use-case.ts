@@ -3,7 +3,10 @@ import type {
   SubmissionRepositoryPort,
 } from '@submission/modules/submissions/domain/ports/submission-repository.port';
 import type { SubmissionStatus } from '@submission/modules/submissions/domain/submission-record';
-import { SubmissionKind } from '@submission/modules/submissions/domain/submission-record';
+import {
+  SubmissionKind,
+  readObservableResult,
+} from '@submission/modules/submissions/domain/submission-record';
 
 export interface GetSubmissionDetailInput {
   readonly ownerId: string;
@@ -52,21 +55,6 @@ export class GetSubmissionDetailUseCase {
     );
     if (!record) return null;
 
-    const resultFields = record.result
-      ? {
-          score: record.score,
-          passedTests: record.passedTests,
-          totalTests: record.totalTests,
-          runtimeMs: record.runtimeMs,
-          memoryKb: record.memoryKb,
-        }
-      : {
-          score: null,
-          passedTests: null,
-          totalTests: null,
-          runtimeMs: null,
-          memoryKb: null,
-        };
     const detail: SubmissionDetailBase = {
       id: record.publicId,
       kind: record.kind,
@@ -75,7 +63,7 @@ export class GetSubmissionDetailUseCase {
       language: record.language,
       sourceCodeSize: record.sourceCode.length,
       status: record.status,
-      ...resultFields,
+      ...readObservableResult(record),
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
       sourceCode: record.sourceCode,

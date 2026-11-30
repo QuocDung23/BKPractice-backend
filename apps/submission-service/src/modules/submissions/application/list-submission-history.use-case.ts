@@ -8,7 +8,7 @@ import type {
   HistoryPage,
   SubmissionHistoryFilter,
 } from '@submission/modules/submissions/domain/submission-history';
-import { isTerminal } from '@submission/modules/submissions/domain/submission-record';
+import { readObservableResult } from '@submission/modules/submissions/domain/submission-record';
 import type {
   SubmissionKind,
   SubmissionStatus,
@@ -79,8 +79,6 @@ export class ListSubmissionHistoryUseCase {
 }
 
 function toHistoryItem(row: SubmissionHistoryRecord): SubmissionHistoryItem {
-  // A record without a final verdict reports its result fields as absent, never as 0 (FR-010).
-  const judged = isTerminal(row.status);
   return {
     id: row.publicId,
     kind: row.kind,
@@ -89,11 +87,7 @@ function toHistoryItem(row: SubmissionHistoryRecord): SubmissionHistoryItem {
     language: row.language,
     sourceCodeSize: row.sourceCodeSize,
     status: row.status,
-    score: judged ? row.score : null,
-    passedTests: judged ? row.passedTests : null,
-    totalTests: judged ? row.totalTests : null,
-    runtimeMs: judged ? row.runtimeMs : null,
-    memoryKb: judged ? row.memoryKb : null,
+    ...readObservableResult(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
