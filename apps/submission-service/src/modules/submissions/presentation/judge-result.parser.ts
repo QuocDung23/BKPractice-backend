@@ -15,7 +15,9 @@ const judgeResultSchema = z
     memoryKb: z.number().int().nonnegative().optional(),
     passedTests: z.number().int().nonnegative().optional(),
     totalTests: z.number().int().nonnegative().optional(),
-    score: z.number().nonnegative().optional(),
+    // The score column is an integer, so a fractional score would be rounded on the way in.
+    // SUB-002 treats a formally invalid result as one to reject rather than store as junk data.
+    score: z.number().int().nonnegative().optional(),
     error: z
       .object({
         line: z.number().int().positive().optional(),

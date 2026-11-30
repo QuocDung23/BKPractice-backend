@@ -34,7 +34,10 @@ import { SubmissionAcceptedOutbox } from './infrastructure/persistence/submissio
 import { Submission, SubmissionResult } from './infrastructure/persistence/submission.entity';
 import { TypeormSubmissionCountReader } from './infrastructure/persistence/typeorm-submission-count.reader';
 import { TypeormSubmissionRepository } from './infrastructure/persistence/typeorm-submission.repository';
-import { RedisRealtimeAdapter } from './infrastructure/realtime/redis-realtime.adapter';
+import {
+  REALTIME_PUBLISH_TIMEOUT_MS,
+  RedisRealtimeAdapter,
+} from './infrastructure/realtime/redis-realtime.adapter';
 import { AcceptedEventRelay } from './infrastructure/scheduling/accepted-event-relay';
 import { SubmissionWatchdog } from './infrastructure/scheduling/submission-watchdog';
 import { InternalSubmissionCountsController } from './presentation/internal-submission-counts.controller';
@@ -63,7 +66,13 @@ import { SubmissionsController } from './presentation/submissions.controller';
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
         new RedisRealtimeAdapter(
-          new Redis(config.getOrThrow<string>('REDIS_URL'), { lazyConnect: true }),
+          // Without these, a command issued while Redis is unreachable waits in ioredis' offline
+          // queue and holds up the judge-result consumer. Realtime is best-effort, so fail fast.
+          new Redis(config.getOrThrow<string>('REDIS_URL'), {
+            lazyConnect: true,
+            enableOfflineQueue: false,
+            commandTimeout: REALTIME_PUBLISH_TIMEOUT_MS,
+          }),
           new Logger(RedisRealtimeAdapter.name),
         ),
     },

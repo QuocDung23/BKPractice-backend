@@ -18,6 +18,8 @@ describe('parseJudgeResult', () => {
     [{ submissionId: 'submission', mode: 'RUN', status: 'ACCEPTED' }],
     [{ executionId: 'x', submissionId: 'y', mode: 'RUN', status: 'UNKNOWN' }],
     [{ executionId: 'x', submissionId: 'y', mode: 'RUN', status: 'ACCEPTED', runtimeMs: -1 }],
+    // The score column is an integer; storing 1.5 would silently round it.
+    [{ executionId: 'x', submissionId: 'y', mode: 'SUBMIT', status: 'ACCEPTED', score: 1.5 }],
   ])('rejects a malformed Judge result', (payload) => {
     expect(parseJudgeResult(payload)).toBeNull();
   });
