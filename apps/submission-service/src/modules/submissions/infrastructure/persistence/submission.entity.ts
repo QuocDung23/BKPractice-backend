@@ -16,9 +16,14 @@ import {
 import type { Relation } from 'typeorm';
 
 @Entity('submissions')
-@Index('UQ_submissions_official_attempt', ['userId', 'problemId'], {
+// SUB-002-FR-024: at most one official attempt awaiting a verdict per learner and problem. Reading
+// `status` keeps the slot released by whichever UPDATE writes a verdict, including an accepted one.
+@Index('UQ_submissions_open_attempt', ['userId', 'problemId'], {
   unique: true,
-  where: `"official_attempt" AND "kind" = 'SUBMIT'`,
+  where: `"kind" = 'SUBMIT' AND "status" IN ('PENDING', 'QUEUED', 'RUNNING')`,
+})
+@Index('IDX_submissions_owner_problem_submit', ['userId', 'problemId'], {
+  where: `"kind" = 'SUBMIT'`,
 })
 export class Submission {
   @PrimaryGeneratedColumn('uuid') id!: string;
@@ -36,8 +41,6 @@ export class Submission {
   @Column({ name: 'problem_id', type: 'uuid', nullable: true })
   problemId!: string | null;
   @Column({ type: 'enum', enum: SubmissionKind }) kind!: SubmissionKind;
-  @Column({ name: 'official_attempt', type: 'boolean', default: false })
-  officialAttempt!: boolean;
   @Column({ type: 'varchar', length: 20 }) language!: SupportedLanguage;
   @Column({ name: 'source_code', type: 'text' }) sourceCode!: string;
   @Column({ type: 'text', nullable: true }) stdin!: string | null;

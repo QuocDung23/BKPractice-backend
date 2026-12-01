@@ -199,10 +199,49 @@ thực tế; tích một mục nghĩa là mục đó đã hoàn thành và đã 
 - [x] Xác minh Submission không giả định Learning có consumer nào.
 - [x] Xác minh bản triển khai khớp với mục Tuân thủ kiến trúc của `plan.md`.
 
-## Một lần nộp chính thức cho mỗi bài — 2026-11-24
+## Một lần nộp chính thức cho mỗi bài — 2026-11-24 (đã bị thay thế)
+
+Quy tắc khóa bài sau `ACCEPTED` trái `SUB-002-FR-022` của spec Approved và đã được thay bằng mục
+dưới đây ngày 2026-11-29. Giữ lại danh sách này để tra lịch sử.
 
 - [x] Chặn yêu cầu trùng khi bài đang chấm. Mở lại lượt nộp khi Judge trả kết quả thất bại.
 - [x] Giữ khóa khi có bài nộp `ACCEPTED` và dùng chỉ mục duy nhất để xử lý yêu cầu đồng thời.
 - [x] Cung cấp trạng thái `READY`, `JUDGING`, `SOLVED` cùng mã lượt nộp cho frontend.
 - [x] Chuyển đổi khóa cũ và giữ toàn bộ lịch sử. Bài sai có thể nộp lại sau migration.
-- [ ] Chạy migration và kiểm thử đồng thời trên PostgreSQL kiểm thử.
+- [N/A] Chạy migration và kiểm thử đồng thời trên PostgreSQL kiểm thử. Lý do: schema của bản chốt
+  này bị thay thế trước khi chạy được; việc kiểm thử chuyển sang mục 2026-11-29.
+
+## Nộp lại không giới hạn — 2026-11-29
+
+- [x] Bỏ cột `official_attempt` và index `UQ_submissions_official_attempt`; thêm partial unique
+      index `UQ_submissions_open_attempt` theo `status` (SUB-002-FR-024). Migration
+      `1792515608000-AllowUnlimitedSubmissionRetries.ts`, kèm index
+      `IDX_submissions_owner_problem_submit` cho truy vấn trạng thái.
+- [x] Bỏ chặn khi bài đã `ACCEPTED`; chỉ còn chặn khi có lượt đang chờ phán quyết
+      (SUB-002-FR-025).
+- [x] Đổi truy vấn trạng thái sang dạng tổng hợp và trả `state` cùng `solved` tách biệt.
+- [x] Xoá mã lỗi `SUBMISSION_ALREADY_SUBMITTED`; sửa thông báo của `SUBMISSION_IN_PROGRESS`.
+- [x] Cho watchdog hết hạn cả bản ghi Run ở `RUNNING`, không chỉ Submit.
+- [x] Siết parser kết quả Judge: `score` phải là số nguyên, khớp cột `integer`.
+- [x] Gộp quy tắc ẩn điểm của trang danh sách và trang chi tiết về một hàm dùng chung
+      (SUB-003-FR-010): `readObservableResult` trong domain.
+- [x] Không để Redis chết làm tắc consumer kết quả Judge (SUB-002-FR-020): timeout trong adapter
+      cộng `enableOfflineQueue: false` và `commandTimeout` khi tạo client.
+- [x] Cập nhật `.docs/guides/frontend-api.md` cho hình dạng response mới.
+- [x] Chạy migration `1792515608000` và kiểm thử đồng thời trên PostgreSQL thật cho AC-021 và
+      AC-022. Đã chạy ngày 2026-11-29 trên PostgreSQL 17 thật (container Compose, database
+      `bkpractice_submission_test`): migration `up` → `down` → `up` tròn trịa trên dữ liệu có sẵn,
+      7 kiểm thử repository và 55 kiểm thử UC02 đều đạt.
+- [x] Sửa fixture phân trang của `typeorm-submission.repository.integration.spec.ts`: hai kiểm thử
+      tạo 5 lượt nộp cùng đang mở cho cùng một bài, là trạng thái `SUB-002-FR-024` nay cấm. Mỗi
+      bản ghi được gán một bài riêng.
+
+### Để làm sau, không bỏ
+
+- [ ] Hạn mức tần suất nộp bài theo người dùng ở Gateway (`gateway-throttling.ts`), khóa theo
+      `x-auth-user-id` chứ không theo IP vì phòng máy của trường dùng chung một IP NAT. Đề xuất 20
+      lượt nộp/phút và 30 lượt chạy thử/phút. Thuộc api-gateway nên tách nhánh riêng theo quy ước
+      làm một service một lúc. **Chặn:** `GW-009-FR-007` của
+      `.docs/specs/gateway/submission/submit-code/spec.md` hiện cấm tạo hạn mức riêng theo người
+      dùng cho Submit và mục Ngoài phạm vi của nó loại trừ "giới hạn riêng", nên phải xin phê duyệt
+      sửa spec GW-009 trước khi làm.

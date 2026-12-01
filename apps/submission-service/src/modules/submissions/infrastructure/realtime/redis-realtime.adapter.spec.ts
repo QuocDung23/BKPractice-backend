@@ -62,6 +62,26 @@ describe('RedisRealtimeAdapter', () => {
     expect(logger.warn.mock.calls[0]?.[0]).not.toContain('secret payload marker');
   });
 
+  // A client that already connected reports 'reconnecting', so the old code never reconnected and
+  // awaited a publish that ioredis held in its offline queue, stalling the judge-result consumer.
+  it('gives up on a publish that never settles after Redis went away', async () => {
+    const redis = { ...client(), status: 'reconnecting' };
+    redis.publish.mockReturnValue(new Promise(() => undefined));
+    const logger: jest.Mocked<WarningLogger> = { warn: jest.fn() };
+    const adapter = new RedisRealtimeAdapter(redis, logger, 10);
+
+    await expect(
+      adapter.publishResult('06a82fce-42ae-49fd-8ac4-c379e8c8d67f', {
+        submissionId: '4dde3cb8-916e-48e6-9cbd-9c10d58f07cf',
+        kind: SubmissionKind.Submit,
+        status: SubmissionStatus.Accepted,
+        ready: true,
+      }),
+    ).resolves.toBeUndefined();
+    expect(redis.connect).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith('Redis realtime publisher unavailable');
+  });
+
   it('handles Redis client error events with one payload-free warning', () => {
     const redis = client();
     const logger: jest.Mocked<WarningLogger> = { warn: jest.fn() };

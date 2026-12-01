@@ -1,4 +1,3 @@
-import { AlreadySubmittedError } from '@submission/modules/submissions/domain/already-submitted.error';
 import type { JudgeJobPort } from '@submission/modules/submissions/domain/ports/judge-job.port';
 import { ProblemNotSubmittableError } from '@submission/modules/submissions/domain/ports/learning-judge-package.port';
 import type {
@@ -9,6 +8,7 @@ import type {
   PersistedSubmissionRecord,
   SubmissionRepositoryPort,
 } from '@submission/modules/submissions/domain/ports/submission-repository.port';
+import { SubmissionInProgressError } from '@submission/modules/submissions/domain/submission-in-progress.error';
 import {
   SubmissionKind,
   SubmissionStatus,
@@ -48,7 +48,9 @@ function setup() {
     getPackage: jest.fn().mockResolvedValue(judgePackage),
   } as jest.Mocked<LearningJudgePackagePort>;
   const repository = {
-    getProblemSubmissionState: jest.fn().mockResolvedValue({ state: 'READY', submissionId: null }),
+    getProblemSubmissionState: jest
+      .fn()
+      .mockResolvedValue({ state: 'READY', solved: false, submissionId: null }),
     saveOfficialSubmission: jest.fn().mockResolvedValue(saved),
     markQueued: jest.fn().mockResolvedValue({ ...saved, status: SubmissionStatus.Queued }),
     markFailedToDispatch: jest.fn().mockResolvedValue(null),
@@ -101,35 +103,29 @@ describe('SubmitCodeUseCase', () => {
     expect(judge.publish).not.toHaveBeenCalled();
   });
 
-  it.each(['JUDGING', 'SOLVED'] as const)(
-    'rejects a submission while the problem is %s',
-    async (state) => {
-      const { learning, repository, judge, useCase } = setup();
-      repository.getProblemSubmissionState.mockResolvedValue({
-        state,
-        submissionId: saved.publicId,
-      });
+  it('rejects a submission while an earlier attempt is still awaiting a verdict', async () => {
+    const { learning, repository, judge, useCase } = setup();
+    repository.getProblemSubmissionState.mockResolvedValue({
+      state: 'JUDGING',
+      solved: false,
+      submissionId: saved.publicId,
+    });
 
-      await expect(useCase.execute(input)).rejects.toMatchObject({ state });
-      expect(repository.getProblemSubmissionState).toHaveBeenCalledWith(
-        input.userId,
-        input.problemId,
-      );
-      expect(learning.getPackage).not.toHaveBeenCalled();
-      expect(repository.saveOfficialSubmission).not.toHaveBeenCalled();
-      expect(judge.publish).not.toHaveBeenCalled();
-    },
-  );
+    await expect(useCase.execute(input)).rejects.toBeInstanceOf(SubmissionInProgressError);
+    expect(repository.getProblemSubmissionState).toHaveBeenCalledWith(
+      input.userId,
+      input.problemId,
+    );
+    expect(learning.getPackage).not.toHaveBeenCalled();
+    expect(repository.saveOfficialSubmission).not.toHaveBeenCalled();
+    expect(judge.publish).not.toHaveBeenCalled();
+  });
 
   it('never publishes the request that loses a concurrent insert', async () => {
     const { repository, judge, useCase } = setup();
-    repository.saveOfficialSubmission.mockRejectedValue(new AlreadySubmittedError());
+    repository.saveOfficialSubmission.mockRejectedValue(new SubmissionInProgressError());
 
-    repository.getProblemSubmissionState
-      .mockResolvedValueOnce({ state: 'READY', submissionId: null })
-      .mockResolvedValueOnce({ state: 'SOLVED', submissionId: saved.publicId });
-
-    await expect(useCase.execute(input)).rejects.toMatchObject({ state: 'SOLVED' });
+    await expect(useCase.execute(input)).rejects.toBeInstanceOf(SubmissionInProgressError);
     expect(judge.publish).not.toHaveBeenCalled();
   });
 
@@ -137,10 +133,25 @@ describe('SubmitCodeUseCase', () => {
     const { repository, judge, useCase } = setup();
     repository.getProblemSubmissionState.mockResolvedValue({
       state: 'READY',
+      solved: false,
       submissionId: 'previous-submission-id',
     });
 
     await expect(useCase.execute(input)).resolves.toMatchObject({ id: saved.publicId });
+    expect(judge.publish).toHaveBeenCalledTimes(1);
+  });
+
+  // SUB-002-FR-025: solving a problem must not stop the learner from submitting a better solution.
+  it('accepts a new attempt for a problem the learner already solved', async () => {
+    const { learning, repository, judge, useCase } = setup();
+    repository.getProblemSubmissionState.mockResolvedValue({
+      state: 'READY',
+      solved: true,
+      submissionId: 'accepted-submission-id',
+    });
+
+    await expect(useCase.execute(input)).resolves.toMatchObject({ id: saved.publicId });
+    expect(learning.getPackage).toHaveBeenCalledTimes(1);
     expect(judge.publish).toHaveBeenCalledTimes(1);
   });
 

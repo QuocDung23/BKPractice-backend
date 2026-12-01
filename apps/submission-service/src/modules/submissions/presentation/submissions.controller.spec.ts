@@ -2,11 +2,11 @@ import { AppHttpException } from '@app/common';
 import type { GetSubmissionDetailUseCase } from '@submission/modules/submissions/application/get-submission-detail.use-case';
 import type { ListSubmissionHistoryUseCase } from '@submission/modules/submissions/application/list-submission-history.use-case';
 import type { SubmitCodeUseCase } from '@submission/modules/submissions/application/submit-code.use-case';
-import { AlreadySubmittedError } from '@submission/modules/submissions/domain/already-submitted.error';
 import {
   JudgePackageUnavailableError,
   ProblemNotSubmittableError,
 } from '@submission/modules/submissions/domain/ports/learning-judge-package.port';
+import { SubmissionInProgressError } from '@submission/modules/submissions/domain/submission-in-progress.error';
 import {
   SubmissionKind,
   SubmissionStatus,
@@ -101,8 +101,7 @@ describe('SubmissionsController Submit', () => {
   it.each([
     [new ProblemNotSubmittableError(), 404, 'SUBMISSION_PROBLEM_NOT_SUBMITTABLE'],
     [new JudgePackageUnavailableError(), 503, 'SUBMISSION_JUDGE_PACKAGE_UNAVAILABLE'],
-    [new AlreadySubmittedError('JUDGING'), 409, 'SUBMISSION_IN_PROGRESS'],
-    [new AlreadySubmittedError('SOLVED'), 409, 'SUBMISSION_ALREADY_SUBMITTED'],
+    [new SubmissionInProgressError(), 409, 'SUBMISSION_IN_PROGRESS'],
   ])('maps %p to its HTTP error', async (cause, status, code) => {
     const submitCode = { execute: jest.fn().mockRejectedValue(cause) };
 
@@ -116,7 +115,7 @@ describe('SubmissionsController Submit', () => {
   });
 
   it('reports official submission status scoped to the trusted owner and problem', async () => {
-    const status = { state: 'JUDGING', submissionId: 'submission-id' };
+    const status = { state: 'JUDGING', solved: true, submissionId: 'submission-id' };
     const submitCode = { getProblemSubmissionState: jest.fn().mockResolvedValue(status) };
 
     await expect(

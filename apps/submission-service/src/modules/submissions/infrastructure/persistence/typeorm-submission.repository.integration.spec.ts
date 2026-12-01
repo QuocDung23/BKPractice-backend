@@ -1,10 +1,9 @@
-import { AllowFailedSubmissionRetries1792515607000 } from '@submission/database/migrations/1792515607000-AllowFailedSubmissionRetries';
-import { AlreadySubmittedError } from '@submission/modules/submissions/domain/already-submitted.error';
 import type {
   PersistedSubmissionRecord,
   SubmitVerdictPersistenceInput,
 } from '@submission/modules/submissions/domain/ports/submission-repository.port';
 import type { HistoryCursor } from '@submission/modules/submissions/domain/submission-history';
+import { SubmissionInProgressError } from '@submission/modules/submissions/domain/submission-in-progress.error';
 import {
   ACCEPTED_PROGRESS_SCORE,
   SubmissionStatus,
@@ -45,6 +44,14 @@ function submitRecord(now: Date = NOW) {
     sourceCode: 'print(1)',
     now,
   });
+}
+
+/**
+ * A distinct problem per record: SUB-002-FR-024 forbids two attempts awaiting a verdict for the
+ * same problem, so a fixture of several open attempts has to spread them across problems.
+ */
+function problemFor(index: number): string {
+  return `6832170d-de82-41f7-a82c-57b71efbf5${index.toString(16).padStart(2, '0')}`;
 }
 
 function acceptedInput(submissionId: string, eventId: string): SubmitVerdictPersistenceInput {
@@ -114,7 +121,8 @@ describeIntegration('TypeormSubmissionRepository', () => {
     expect(await dataSource.getRepository(SubmissionAcceptedOutbox).count()).toBe(1);
   });
 
-  it('reserves one official attempt across connections and allows a retry after dispatch fails', async () => {
+  // SUB-002-AC-022: the unique index, not the pre-check, decides a race between two connections.
+  it('lets one of two concurrent attempts through and releases the slot after a failed dispatch', async () => {
     const attempts = await Promise.allSettled([
       repository.saveOfficialSubmission(submitRecord()),
       repository.saveOfficialSubmission(submitRecord()),
@@ -122,59 +130,81 @@ describeIntegration('TypeormSubmissionRepository', () => {
     const [winner] = attempts.filter((attempt) => attempt.status === 'fulfilled');
     const [duplicate] = attempts.filter((attempt) => attempt.status === 'rejected');
     expect(winner).toBeDefined();
-    expect(duplicate?.reason).toBeInstanceOf(AlreadySubmittedError);
-    expect(await repository.getProblemSubmissionState(OWNER_ID, PROBLEM_ID)).toMatchObject({
+    expect(duplicate?.reason).toBeInstanceOf(SubmissionInProgressError);
+    expect(await repository.getProblemSubmissionState(OWNER_ID, PROBLEM_ID)).toEqual({
       state: 'JUDGING',
+      solved: false,
+      submissionId: winner!.value.publicId,
     });
     expect(await dataSource.getRepository(Submission).count()).toBe(1);
 
     await repository.markFailedToDispatch(winner!.value.id, NOW);
     expect(await repository.getProblemSubmissionState(OWNER_ID, PROBLEM_ID)).toEqual({
       state: 'READY',
-      submissionId: winner!.value.publicId,
+      solved: false,
+      submissionId: null,
     });
     await repository.saveOfficialSubmission(submitRecord());
-    expect(await repository.getProblemSubmissionState(OWNER_ID, PROBLEM_ID)).toMatchObject({
-      state: 'JUDGING',
-    });
     expect(await dataSource.getRepository(Submission).count()).toBe(2);
   });
 
-  it('unlocks historical failures and gives existing Accepted submissions priority', async () => {
-    const failure = await repository.saveOfficialSubmission(submitRecord());
-    const accepted = await repository.save(submitRecord());
-    const otherProblem = '6832170d-de82-41f7-a82c-57b71efbf55d';
-    const failedOnly = await repository.saveOfficialSubmission({
-      ...submitRecord(),
-      problemId: otherProblem,
-    });
-    const rows = dataSource.getRepository(Submission);
-    await rows.update([failure.id, failedOnly.id], { status: SubmissionStatus.WrongAnswer });
-    await rows.update(accepted.id, { status: SubmissionStatus.Accepted });
+  // SUB-002-AC-021: the verdict write frees the slot even when the verdict is ACCEPTED.
+  it('accepts a further attempt after an accepted verdict and keeps reporting the problem solved', async () => {
+    const first = await repository.saveOfficialSubmission(submitRecord());
+    await repository.applySubmitVerdictOnce(
+      acceptedInput(first.id, '0b7a6e1e-1d7f-4c1a-9e7b-000000000011'),
+    );
 
-    await dataSource.transaction(async ({ queryRunner }) => {
-      if (!queryRunner) throw new Error('Expected a transaction query runner');
-      await new AllowFailedSubmissionRetries1792515607000().up(queryRunner);
-    });
-
-    expect((await rows.findBy({ officialAttempt: true })).map(({ id }) => id)).toEqual([
-      accepted.id,
-    ]);
     expect(await repository.getProblemSubmissionState(OWNER_ID, PROBLEM_ID)).toEqual({
-      state: 'SOLVED',
-      submissionId: accepted.publicId,
-    });
-    expect(await repository.getProblemSubmissionState(OWNER_ID, otherProblem)).toEqual({
       state: 'READY',
-      submissionId: failedOnly.publicId,
+      solved: true,
+      submissionId: first.publicId,
     });
-    expect(await rows.count()).toBe(3);
+
+    const second = await repository.saveOfficialSubmission(submitRecord());
+    // The accepted row must not hide the attempt that is still being judged.
+    expect(await repository.getProblemSubmissionState(OWNER_ID, PROBLEM_ID)).toEqual({
+      state: 'JUDGING',
+      solved: true,
+      submissionId: second.publicId,
+    });
+    expect(await dataSource.getRepository(Submission).count()).toBe(2);
+    expect(await dataSource.getRepository(SubmissionAcceptedOutbox).count()).toBe(1);
+  });
+
+  it('releases the slot when the watchdog expires a stale attempt', async () => {
+    const stale = await repository.saveOfficialSubmission(submitRecord());
+
+    const expired = await repository.expireStaleSubmissions(new Date(NOW.getTime() + 1_000), NOW);
+
+    expect(expired.map(({ id }) => id)).toEqual([stale.id]);
+    expect(await repository.getProblemSubmissionState(OWNER_ID, PROBLEM_ID)).toMatchObject({
+      state: 'READY',
+    });
+    await expect(repository.saveOfficialSubmission(submitRecord())).resolves.toMatchObject({
+      status: SubmissionStatus.Pending,
+    });
+  });
+
+  it('keeps the slot per problem and per owner', async () => {
+    const otherProblem = '6832170d-de82-41f7-a82c-57b71efbf55d';
+    const otherOwner = '00000000-0000-4000-8000-000000000022';
+
+    await repository.saveOfficialSubmission(submitRecord());
+    await expect(
+      repository.saveOfficialSubmission({ ...submitRecord(), problemId: otherProblem }),
+    ).resolves.toBeDefined();
+    await expect(
+      repository.saveOfficialSubmission({ ...submitRecord(), userId: otherOwner }),
+    ).resolves.toBeDefined();
+
+    expect(await dataSource.getRepository(Submission).count()).toBe(3);
   });
 
   it('pages through records that share one created_at without repeating or skipping any', async () => {
     const saved: PersistedSubmissionRecord[] = [];
     for (let index = 0; index < 5; index += 1) {
-      saved.push(await repository.save(submitRecord()));
+      saved.push(await repository.save({ ...submitRecord(), problemId: problemFor(index) }));
     }
 
     const seen: string[] = [];
@@ -195,7 +225,7 @@ describeIntegration('TypeormSubmissionRepository', () => {
   it('keeps earlier pages stable when a newer record is saved between two page reads', async () => {
     const saved: PersistedSubmissionRecord[] = [];
     for (let index = 0; index < 5; index += 1) {
-      saved.push(await repository.save(submitRecord()));
+      saved.push(await repository.save({ ...submitRecord(), problemId: problemFor(index) }));
     }
 
     const firstSlice = await repository.listByOwner(OWNER_ID, {}, null, 3);
@@ -203,7 +233,10 @@ describeIntegration('TypeormSubmissionRepository', () => {
     const last = firstPage.at(-1);
     if (!last) throw new Error('first page is empty');
 
-    await repository.save(submitRecord(new Date('2026-01-02T00:00:00.000Z')));
+    await repository.save({
+      ...submitRecord(new Date('2026-01-02T00:00:00.000Z')),
+      problemId: problemFor(9),
+    });
 
     const secondSlice = await repository.listByOwner(
       OWNER_ID,

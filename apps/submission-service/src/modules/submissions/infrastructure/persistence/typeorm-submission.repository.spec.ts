@@ -1,5 +1,5 @@
-import { AlreadySubmittedError } from '@submission/modules/submissions/domain/already-submitted.error';
 import type { SubmitVerdictPersistenceInput } from '@submission/modules/submissions/domain/ports/submission-repository.port';
+import { SubmissionInProgressError } from '@submission/modules/submissions/domain/submission-in-progress.error';
 import {
   createSubmitRecord,
   SubmissionKind,
@@ -38,47 +38,50 @@ function entity(overrides: Partial<Submission> = {}): Submission {
 
 describe('TypeormSubmissionRepository', () => {
   it.each([
-    [null, 'READY'],
-    [SubmissionStatus.WrongAnswer, 'READY'],
-    [SubmissionStatus.Queued, 'JUDGING'],
-    [SubmissionStatus.Accepted, 'SOLVED'],
-  ] as const)('maps the submission verdict %s to eligibility %s', async (status, state) => {
-    const previous = status === null ? null : entity({ status });
-    const builder = {
-      select: jest.fn().mockReturnThis(),
-      where: jest.fn().mockReturnThis(),
-      andWhere: jest.fn().mockReturnThis(),
-      orderBy: jest.fn().mockReturnThis(),
-      addOrderBy: jest.fn().mockReturnThis(),
-      setParameters: jest.fn().mockReturnThis(),
-      limit: jest.fn().mockReturnThis(),
-      getOne: jest.fn().mockResolvedValue(previous),
-    };
+    ['no official attempt yet', undefined, { state: 'READY', solved: false, submissionId: null }],
+    [
+      'only failed attempts',
+      { solved: false, judging: false, submission_id: null },
+      { state: 'READY', solved: false, submissionId: null },
+    ],
+    [
+      'an attempt awaiting a verdict',
+      { solved: false, judging: true, submission_id: 'open-id' },
+      { state: 'JUDGING', solved: false, submissionId: 'open-id' },
+    ],
+    [
+      'a solved problem with nothing pending',
+      { solved: true, judging: false, submission_id: 'accepted-id' },
+      { state: 'READY', solved: true, submissionId: 'accepted-id' },
+    ],
+    // Reporting one record would let the accepted row hide the attempt still being judged.
+    [
+      'a solved problem with a new attempt awaiting a verdict',
+      { solved: true, judging: true, submission_id: 'open-id' },
+      { state: 'JUDGING', solved: true, submissionId: 'open-id' },
+    ],
+  ])('reports %s', async (_case, row, expected) => {
     const submissions = {
-      createQueryBuilder: jest.fn().mockReturnValue(builder),
-    } as unknown as Repository<Submission>;
+      query: jest.fn().mockResolvedValue(row ? [row] : []),
+    } as unknown as jest.Mocked<Repository<Submission>>;
     const repository = new TypeormSubmissionRepository(submissions, {} as DataSource);
 
-    await expect(repository.getProblemSubmissionState('owner-id', 'problem-id')).resolves.toEqual({
-      state,
-      submissionId: previous?.publicId ?? null,
-    });
-    expect(builder.where).toHaveBeenCalledWith(expect.stringContaining('submission.userId'), {
-      userId: 'owner-id',
-      problemId: 'problem-id',
-    });
-    expect(builder.andWhere).toHaveBeenCalledWith('submission.kind = :kind', {
-      kind: SubmissionKind.Submit,
-    });
+    await expect(repository.getProblemSubmissionState('owner-id', 'problem-id')).resolves.toEqual(
+      expected,
+    );
+    expect(submissions.query).toHaveBeenCalledWith(expect.stringContaining('"kind" = \'SUBMIT\''), [
+      'owner-id',
+      'problem-id',
+    ]);
   });
 
-  it('maps a race on the official attempt index to a duplicate submission', async () => {
+  it('maps a race on the in-flight attempt index to a submission in progress', async () => {
     const insertError = new QueryFailedError(
       'INSERT',
       [],
       Object.assign(new Error('duplicate key'), {
         code: '23505',
-        constraint: 'UQ_submissions_official_attempt',
+        constraint: 'UQ_submissions_open_attempt',
       }),
     );
     const submissions = {
@@ -95,10 +98,7 @@ describe('TypeormSubmissionRepository', () => {
     });
 
     await expect(repository.saveOfficialSubmission(input)).rejects.toBeInstanceOf(
-      AlreadySubmittedError,
-    );
-    expect(submissions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ officialAttempt: true }),
+      SubmissionInProgressError,
     );
   });
 
@@ -214,7 +214,8 @@ describe('TypeormSubmissionRepository dispatch and expiry', () => {
     ).resolves.toBeNull();
   });
 
-  it('releases the official attempt when marking a failed dispatch', async () => {
+  // The in-flight slot is the record's own open status, so ending the record releases it.
+  it('ends a failed dispatch without touching any lock column', async () => {
     const submissions = {
       update: jest.fn().mockResolvedValue({ affected: 1 }),
       findOneBy: jest.fn().mockResolvedValue(entity()),
@@ -226,11 +227,11 @@ describe('TypeormSubmissionRepository dispatch and expiry', () => {
 
     expect(submissions.update).toHaveBeenCalledWith(
       { id: 'id-1', status: SubmissionStatus.Pending },
-      { status: SubmissionStatus.InternalError, updatedAt: now, officialAttempt: false },
+      { status: SubmissionStatus.InternalError, updatedAt: now },
     );
   });
 
-  it('releases expired submissions while keeping the stale Run status filter', async () => {
+  it('expires every open record of either kind, Run included', async () => {
     const submissions = {
       query: jest.fn().mockResolvedValue([[], 0]),
     } as unknown as jest.Mocked<Repository<Submission>>;
@@ -245,16 +246,11 @@ describe('TypeormSubmissionRepository dispatch and expiry', () => {
     ).resolves.toEqual([]);
 
     const [sql, params] = submissions.query.mock.calls[0]!;
-    expect(sql).toContain('"official_attempt" = false');
-    expect(sql).toContain(`"status" IN ($3, $4) OR ("kind" = 'SUBMIT' AND "status" = $5)`);
-    expect(params).toEqual([
-      SubmissionStatus.InternalError,
-      now,
-      SubmissionStatus.Pending,
-      SubmissionStatus.Queued,
-      SubmissionStatus.Running,
-      cutoff,
-    ]);
+    expect(sql).not.toContain('official_attempt');
+    expect(sql).toContain(`"status" IN ('PENDING', 'QUEUED', 'RUNNING')`);
+    // A Run stuck in RUNNING used to be excluded by a kind check and waited forever.
+    expect(sql).not.toContain(`"kind" = 'SUBMIT'`);
+    expect(params).toEqual([SubmissionStatus.InternalError, now, cutoff]);
   });
 });
 
@@ -444,7 +440,7 @@ describe('TypeormSubmissionRepository Submit verdicts', () => {
     expect(manager.insert).not.toHaveBeenCalled();
   });
 
-  it('releases a failed attempt and writes no outbox row', async () => {
+  it('ends a failed attempt and writes no outbox row', async () => {
     const { builder, manager, repository } = transactionWith([
       { ...updatedRow, status: SubmissionStatus.WrongAnswer },
     ]);
@@ -456,10 +452,28 @@ describe('TypeormSubmissionRepository Submit verdicts', () => {
     });
 
     expect(builder.set).toHaveBeenCalledWith(
-      expect.objectContaining({ officialAttempt: false, status: SubmissionStatus.WrongAnswer }),
+      expect.objectContaining({ status: SubmissionStatus.WrongAnswer }),
     );
     expect(manager.insert).toHaveBeenCalledTimes(1);
   });
+
+  // The verdict write is what frees the in-flight slot, so an accepted verdict must free it too;
+  // keeping a lock column true here was what blocked every later submission.
+  it.each([SubmissionStatus.Accepted, SubmissionStatus.WrongAnswer] as const)(
+    'never writes a lock column alongside the %s verdict',
+    async (status) => {
+      const { builder, repository } = transactionWith([{ ...updatedRow, status }]);
+
+      await repository.applySubmitVerdictOnce({
+        ...input,
+        verdict: { ...input.verdict, status },
+        acceptedEvent: status === SubmissionStatus.Accepted ? input.acceptedEvent : null,
+      });
+
+      const calls = builder.set.mock.calls as ReadonlyArray<readonly [Record<string, unknown>]>;
+      expect(Object.keys(calls.at(-1)?.[0] ?? {})).not.toContain('officialAttempt');
+    },
+  );
 });
 
 describe('TypeormSubmissionRepository accepted event relay', () => {
