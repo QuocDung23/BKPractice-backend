@@ -16,9 +16,11 @@ pnpm recommendation:evaluate heldOut
 
 Ngưỡng mặc định `0.75` là điểm bắt đầu chưa được hiệu chỉnh. Dùng `RECOMMENDATION_MIN_COSINE` để thử ngưỡng trên calibration, rồi dùng đúng ngưỡng đã chọn cho lượt heldOut và môi trường Learning. Compose đọc biến này từ cấu hình hiện tại. Script so sánh ba vị trí sau Course trên 250 bài seed và bộ đề demo. Số liệu tính theo nhãn đã ghi trong fixture. Bài xuất hiện ngoài tập nhãn cần được người biên soạn chấm trước khi kết luận chất lượng. Đối với ca `recommendation-maze`, kiểm tra `recommendation-word-ladder` có trong top 3 semantic. Bài lưới có phí là ca nhiễu cùng Topic và giống cách diễn đạt.
 
+`semanticOutsideTaxonomy` đếm ca tìm được bài liên quan khác Topic. Hai ca tổng đoạn và cặp giá trị còn có bài liên quan cùng Topic. `displacedBaselineRelevantAt3` đếm các lượt một bài liên quan có trong top 3 Topic/Tag bị đẩy khỏi top 3 sau khi thêm semantic. Từng ca ghi rõ slug trong `displacedBaselineRelevant`.
+
 ## Chuẩn bị môi trường demo
 
-Dùng database Learning của môi trường demo và chạy migration trước khi phát request vào API bản mới. Nếu danh mục seed đã nạp thì bắt đầu từ lệnh seed Recommendation.
+Chạy migration riêng theo quy trình deploy hiện tại. Nếu API lên trước migration, endpoint vẫn trả gợi ý Course và Topic/Tag. Chạy migration và batch để có gợi ý semantic. Dùng database Learning của môi trường demo. Nếu danh mục seed đã nạp thì bắt đầu từ lệnh seed Recommendation.
 
 ```sh
 pnpm migration:run:learning

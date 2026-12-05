@@ -42,6 +42,7 @@ async function evaluate(split: RelevanceCase['split']): Promise<void> {
   let hybridHits = 0;
   let baselineRelevant = 0;
   let hybridRelevant = 0;
+  let displacedBaselineRelevantAt3 = 0;
   let semanticOutsideTaxonomy = 0;
   for (const fixture of cases) {
     const basis = catalog.find(({ slug }) => slug === fixture.basisSlug);
@@ -66,10 +67,15 @@ async function evaluate(split: RelevanceCase['split']): Promise<void> {
       3,
       minCosine,
     ).map(({ problem }) => problem.slug);
+    const baselineTop3 = baseline.slice(0, 3);
     const hybrid = [...new Set([...semantic, ...baseline])].slice(0, 3);
-    const baselineCount = baseline
-      .slice(0, 3)
-      .filter((slug) => fixture.relevantSlugs.includes(slug)).length;
+    const baselineRelevantSlugs = baselineTop3.filter((slug) =>
+      fixture.relevantSlugs.includes(slug),
+    );
+    const displacedBaselineRelevant = baselineRelevantSlugs.filter(
+      (slug) => !hybrid.includes(slug),
+    );
+    const baselineCount = baselineRelevantSlugs.length;
     const hybridCount = hybrid.filter((slug) => fixture.relevantSlugs.includes(slug)).length;
     const crossTopicHit = semantic.some(
       (slug) => !baseline.includes(slug) && fixture.relevantSlugs.includes(slug),
@@ -78,16 +84,18 @@ async function evaluate(split: RelevanceCase['split']): Promise<void> {
     hybridHits += Number(hybridCount > 0);
     baselineRelevant += baselineCount;
     hybridRelevant += hybridCount;
+    displacedBaselineRelevantAt3 += displacedBaselineRelevant.length;
     semanticOutsideTaxonomy += Number(crossTopicHit);
     console.log(
       JSON.stringify({
         basis: basis.slug,
         expected: fixture.relevantSlugs,
         course: fixture.courseSlugs,
-        baseline: baseline.slice(0, 3),
+        baseline: baselineTop3,
         semantic,
         hybrid,
         crossTopicHit,
+        displacedBaselineRelevant,
       }),
     );
   }
@@ -105,6 +113,7 @@ async function evaluate(split: RelevanceCase['split']): Promise<void> {
       baselinePrecisionAt3: baselineRelevant / (3 * cases.length),
       hybridPrecisionAt3: hybridRelevant / (3 * cases.length),
       semanticOutsideTaxonomy,
+      displacedBaselineRelevantAt3,
     }),
   );
 }

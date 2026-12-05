@@ -9,6 +9,7 @@ Module Recommendation giữ DDD + Hexagonal. Các mục bên dưới ghi thiết
 - Route `GET /api/recommendations` dùng allowlist sẵn có. Gateway đặt `Cache-Control: private, no-store` cho phản hồi của route.
 - Adapter giữ một snapshot `REPEATABLE READ READ ONLY`. Use case lấy Course, lọc tối đa năm bài nền có vector hợp lệ, xếp hạng exact cosine bằng domain rồi bổ sung Topic/Tag. Tổng số tối đa 10, trong đó tối đa ba semantic.
 - Migration `1700000016000-CreateProblemEmbeddings` tạo bảng vector dẫn xuất. Batch chỉ mã hóa nội dung công khai bằng multilingual E5 Small. Kiểm tra fingerprint khi ghi và đọc để loại vector cũ.
+- Khi bảng vector chưa có trong quá trình rollout, adapter dùng `to_regclass` để bỏ qua nhánh semantic trong snapshot đọc. Course và Topic/Tag vẫn trả kết quả. Chạy migration riêng theo OPS-001 và chạy batch embedding để bật kết quả semantic.
 - DTO thêm `SIMILAR_SEMANTIC { basisProblem: { id, slug, title } }`. Swagger mô tả đúng ba loại lý do.
 - Xem [hướng dẫn batch, đánh giá và demo](../../../../tools/recommendation/README.md).
 

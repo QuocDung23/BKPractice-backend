@@ -103,6 +103,12 @@ export class TypeOrmRecommendationCandidateReader implements RecommendationCandi
     manager: EntityManager,
     userId: string,
   ): Promise<EmbeddedProblem[]> {
+    // Keep rule-based recommendations available while the embedding migration is pending.
+    const [schema] = await manager.query<{ available: boolean }[]>(
+      "SELECT to_regclass('problem_embeddings') IS NOT NULL AS available",
+    );
+    if (!schema?.available) return [];
+
     const rows = await manager.query<VectorRow[]>(
       `WITH solved AS (${solvedProblems})
        SELECT ${problemSummary} AS problem, e.embedding

@@ -284,5 +284,57 @@
         "displayOrder": 1
       }
     ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000012",
+    "slug": "recommendation-range-even-count",
+    "title": "Đếm số chẵn trên đoạn",
+    "description": "Mảng số nguyên được giữ nguyên qua mọi truy vấn. Với mỗi cặp L, R, đếm số phần tử chẵn từ vị trí L đến vị trí R.",
+    "topicName": "Demo · Truy vấn trên mảng",
+    "inputSpecification": "Dòng đầu có n, q (1 ≤ n,q ≤ 100000). Dòng hai có n số nguyên với trị tuyệt đối không quá 1000000. q dòng tiếp theo, mỗi dòng có L, R với 1 ≤ L ≤ R ≤ n.",
+    "outputSpecification": "In số lượng phần tử chẵn cho mỗi truy vấn trên một dòng.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "5 2\n2 -1 4 5 6\n1 5\n2 4\n",
+        "expectedOutput": "3\n1\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "2 2\n-2 7\n1 1\n2 2\n",
+        "expectedOutput": "1\n0\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
+  },
+  {
+    "id": "e5000000-0000-4000-8000-000000000013",
+    "slug": "recommendation-pair-at-most",
+    "title": "Đếm cặp có tổng không vượt K",
+    "description": "Cho một dãy số đã sắp xếp tăng không nghiêm ngặt. Đếm số cặp chỉ số i nhỏ hơn j mà tổng hai giá trị tại i và j không vượt K. Các vị trí chứa giá trị giống nhau vẫn được tính riêng.",
+    "topicName": "Demo · Cặp giá trị",
+    "inputSpecification": "Dòng đầu có n và K (2 ≤ n ≤ 100000, |K| ≤ 2000000). Dòng hai có n số đã sắp xếp, mỗi số có trị tuyệt đối không quá 1000000.",
+    "outputSpecification": "In số cặp thỏa điều kiện. Kết quả có thể vượt giới hạn số nguyên 32 bit.",
+    "difficulty": "MEDIUM",
+    "testCases": [
+      {
+        "input": "5 8\n1 2 4 6 7\n",
+        "expectedOutput": "6\n",
+        "isHidden": false,
+        "score": 50,
+        "displayOrder": 0
+      },
+      {
+        "input": "4 2\n1 1 1 1\n",
+        "expectedOutput": "6\n",
+        "isHidden": true,
+        "score": 50,
+        "displayOrder": 1
+      }
+    ]
   }
 ]
