@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import {
   APPLY_ACCEPTED_SUBMISSION_PORT_IN,
+  GET_MY_ACTIVITY_PORT_IN,
   GET_MY_COURSE_PROGRESS_PORT_IN,
   GET_MY_SOLVED_STATUS_PORT_IN,
   LIST_MY_SOLVED_PROBLEMS_PORT_IN,
@@ -14,11 +15,12 @@ import {
 } from '@/modules/progress/application/reports/student-course-report.ports';
 import {
   ApplyAcceptedSubmissionUseCase,
+  GetMyActivityUseCase,
   GetMyCourseProgressUseCase,
   GetMySolvedStatusUseCase,
   ListMySolvedProblemsUseCase,
 } from '@/modules/progress/application/use-cases';
-import { CourseCompletionCalculator } from '@/modules/progress/domain/services';
+import { ActivityCalculator, CourseCompletionCalculator } from '@/modules/progress/domain/services';
 import { Progress, ProgressEventReceipt } from '@/modules/progress/entities';
 import {
   ProgressTransactionContext,
@@ -27,6 +29,7 @@ import {
 } from '@/modules/progress/infrastructure/persistence';
 import {
   CourseStructureTypeOrmReader,
+  ActivityTypeOrmReader,
   PublishedProblemTypeOrmFilter,
   QuizCompletionTypeOrmReader,
 } from '@/modules/progress/infrastructure/readers';
@@ -42,6 +45,7 @@ import {
   COURSE_STRUCTURE_READER,
   PUBLISHED_PROBLEM_FILTER,
   QUIZ_COMPLETION_READER,
+  ACTIVITY_READER,
 } from '@/modules/progress/progress.tokens';
 @Module({
   imports: [TypeOrmModule.forFeature([Progress, ProgressEventReceipt])],
@@ -53,6 +57,7 @@ import {
     ProgressTransactionRunner,
     ProgressTypeOrmRepository,
     ProgressExceptionFilter,
+    ActivityCalculator,
     CourseCompletionCalculator,
     GetStudentCourseReportUseCase,
     LocalCourseReportReaderAdapter,
@@ -60,12 +65,15 @@ import {
     { provide: LOCAL_COURSE_REPORT_READER, useExisting: LocalCourseReportReaderAdapter },
     { provide: REMOTE_COURSE_REPORT_READER, useExisting: RemoteCourseReportReaderAdapter },
     CourseStructureTypeOrmReader,
+    ActivityTypeOrmReader,
     PublishedProblemTypeOrmFilter,
     QuizCompletionTypeOrmReader,
     GetMyCourseProgressUseCase,
     GetMySolvedStatusUseCase,
     ListMySolvedProblemsUseCase,
+    GetMyActivityUseCase,
     { provide: APPLY_ACCEPTED_SUBMISSION_PORT_IN, useExisting: ApplyAcceptedSubmissionUseCase },
+    { provide: GET_MY_ACTIVITY_PORT_IN, useExisting: GetMyActivityUseCase },
     { provide: GET_MY_COURSE_PROGRESS_PORT_IN, useExisting: GetMyCourseProgressUseCase },
     { provide: GET_MY_SOLVED_STATUS_PORT_IN, useExisting: GetMySolvedStatusUseCase },
     { provide: LIST_MY_SOLVED_PROBLEMS_PORT_IN, useExisting: ListMySolvedProblemsUseCase },
@@ -74,6 +82,7 @@ import {
     { provide: COURSE_STRUCTURE_READER, useExisting: CourseStructureTypeOrmReader },
     { provide: PUBLISHED_PROBLEM_FILTER, useExisting: PublishedProblemTypeOrmFilter },
     { provide: QUIZ_COMPLETION_READER, useExisting: QuizCompletionTypeOrmReader },
+    { provide: ACTIVITY_READER, useExisting: ActivityTypeOrmReader },
   ],
 })
 export class ProgressModule {}

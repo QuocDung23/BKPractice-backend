@@ -23,16 +23,19 @@ import { TrustedPrincipal } from '@/modules/problems/presentation/http/decorator
 import { TrustedPrincipalGuard } from '@/modules/problems/presentation/http/guards/trusted-principal.guard';
 import type { Principal } from '@/modules/progress/application/models';
 import {
+  GET_MY_ACTIVITY_PORT_IN,
   GET_MY_SOLVED_STATUS_PORT_IN,
   GET_MY_COURSE_PROGRESS_PORT_IN,
   LIST_MY_SOLVED_PROBLEMS_PORT_IN,
 } from '@/modules/progress/application/ports/in';
 import type {
+  IGetMyActivityPortIn,
   IGetMySolvedStatusPortIn,
   IGetMyCourseProgressPortIn,
   IListMySolvedProblemsPortIn,
 } from '@/modules/progress/application/ports/in';
 import {
+  ActivityResponseDto,
   CourseProgressResponseDto,
   NoProgressQueryDto,
   PageQueryDto,
@@ -42,6 +45,7 @@ import {
 } from '@/modules/progress/presentation/http/dto';
 import { ProgressExceptionFilter } from '@/modules/progress/presentation/http/filters';
 import {
+  toActivityResponse,
   toCourseProgressResponse,
   toSolvedProblemPageResponse,
   toSolvedStatusResponse,
@@ -63,7 +67,18 @@ export class MyProgressController {
     private readonly listSolved: IListMySolvedProblemsPortIn,
     @Inject(GET_MY_SOLVED_STATUS_PORT_IN) private readonly getStatus: IGetMySolvedStatusPortIn,
     @Inject(GET_MY_COURSE_PROGRESS_PORT_IN) private readonly getCourse: IGetMyCourseProgressPortIn,
+    @Inject(GET_MY_ACTIVITY_PORT_IN) private readonly getActivity: IGetMyActivityPortIn,
   ) {}
+  @ApiOperation({ summary: 'Get my 365-day activity heatmap and current learning streak' })
+  @ApiOkResponse({ type: ActivityResponseDto })
+  @Get('activity')
+  async getActivitySummary(
+    @TrustedPrincipal() principal: Principal,
+    @Query() _query: NoProgressQueryDto,
+  ): Promise<ActivityResponseDto> {
+    return toActivityResponse(await this.getActivity.execute(principal));
+  }
+
   @ApiOperation({
     summary: 'Get my solved status in input order; hidden and unknown Problems appear unsolved',
   })

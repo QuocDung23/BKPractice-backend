@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Lrn006Progress1700000005000 } from '@learning/database/migrations/1700000005000-Lrn006Progress';
+import { Lrn011ActivityOccurredAt1700000017000 } from '@learning/database/migrations/1700000017000-Lrn011ActivityOccurredAt';
 import { DataSource } from 'typeorm';
 
 import {
@@ -72,6 +73,59 @@ describeIntegration('LRN-006 migration (isolated PostgreSQL transaction)', () =>
       expect(
         await queryRunner.query('SELECT * FROM progress WHERE user_id = $1', [userId]),
       ).toEqual(before);
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it('backfills occurred_at and keeps legacy receipts when the new migration is rolled back', async () => {
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    const migration = new Lrn011ActivityOccurredAt1700000017000();
+    const userId = randomUUID();
+    const eventId = randomUUID();
+    const receivedAt = new Date('2026-01-02T03:04:05.000Z');
+    try {
+      await migration.down(queryRunner);
+      await queryRunner.query(
+        `INSERT INTO progress_event_receipts (event_id, user_id, problem_id, received_at)
+         VALUES ($1, $2, $3, $4)`,
+        [eventId, userId, randomUUID(), receivedAt],
+      );
+
+      await migration.up(queryRunner);
+      expect(
+        await queryRunner.query(
+          'SELECT event_id, occurred_at, received_at FROM progress_event_receipts WHERE event_id = $1',
+          [eventId],
+        ),
+      ).toEqual([{ event_id: eventId, occurred_at: receivedAt, received_at: receivedAt }]);
+      expect(
+        await queryRunner.query("SELECT to_regclass('progress_receipt_user_occurred_at') AS index_name"),
+      ).toEqual([{ index_name: 'progress_receipt_user_occurred_at' }]);
+
+      await migration.down(queryRunner);
+      expect(
+        await queryRunner.query(
+          'SELECT event_id, user_id FROM progress_event_receipts WHERE event_id = $1',
+          [eventId],
+        ),
+      ).toEqual([{ event_id: eventId, user_id: userId }]);
+      expect(
+        await queryRunner.query(
+          "SELECT column_name FROM information_schema.columns WHERE table_name = 'progress_event_receipts' AND column_name = 'occurred_at'",
+        ),
+      ).toEqual([]);
+
+      await migration.up(queryRunner);
+      expect(
+        await queryRunner.query(
+          'SELECT event_id, occurred_at FROM progress_event_receipts WHERE event_id = $1',
+          [eventId],
+        ),
+      ).toEqual([{ event_id: eventId, occurred_at: receivedAt }]);
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();
