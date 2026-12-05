@@ -78,6 +78,18 @@ describeIntegration('Progress accepted event persistence (real PostgreSQL)', () 
     expect(rows[0]?.best_score).toBe(100);
     expect(rows[0]?.solved_at).toEqual(new Date(second.occurredAt));
     expect(rows[0]?.awarded_xp).toBe(10);
+    const receipts: Array<{ event_id: string; occurred_at: Date }> = await dataSource.query(
+      'SELECT event_id, occurred_at FROM progress_event_receipts WHERE event_id = ANY($1::uuid[]) ORDER BY event_id',
+      [[first.eventId, second.eventId]],
+    );
+    expect(receipts).toEqual(
+      [first, second]
+        .map(({ eventId, occurredAt }) => ({
+          event_id: eventId,
+          occurred_at: new Date(occurredAt),
+        }))
+        .sort((left, right) => left.event_id.localeCompare(right.event_id)),
+    );
 
     await dataSource.query("UPDATE problems SET difficulty = 'HARD' WHERE id = $1", [problemId]);
     const repeated = { ...first, eventId: randomUUID(), submissionId: randomUUID(), score: 60 };

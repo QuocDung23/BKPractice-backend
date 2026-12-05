@@ -58,6 +58,12 @@ const HELD_QUIZ_REVISION = randomUUID();
 const DELETED_QUIZ_REVISION = randomUUID();
 const PROBLEMS = [A, B, HELD, DELETED, DRAFT, ATTEMPTED, UNSOLVED, OUTSIDE_COURSE];
 const SOLVED_AT = '2026-01-01T00:00:00.000Z';
+const featureDateFormatter = new Intl.DateTimeFormat('en', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 const headers = (userId = USER, role = 'STUDENT') => ({
   'x-auth-user-id': userId,
   'x-auth-roles': role,
@@ -485,6 +491,7 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
     '/api/progress/me/problems',
     `/api/progress/me/problems/status?problemIds=${A}`,
     `/api/progress/me/courses/${COURSE}`,
+    '/api/progress/me/activity',
   ])('requires authentication for %s', async (path) => {
     expect((await call(path, {})).status).toBe(401);
     expect((await call(path, { 'x-auth-user-id': 'invalid' })).status).toBe(401);
@@ -497,6 +504,8 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
     '/api/progress/me/problems?limit=101',
     `/api/progress/me/problems?userId=${OTHER_USER}`,
     '/api/progress/me/problems/status',
+    '/api/progress/me/activity?from=2026-01-01',
+    `/api/progress/me/activity?userId=${OTHER_USER}`,
     '/api/progress/me/problems/status?problemIds=',
     '/api/progress/me/problems/status?problemIds=bad',
     `/api/progress/me/problems/status?problemIds=${A},${A.toUpperCase()}`,
@@ -518,6 +527,16 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
   });
 
   it('does not modify progress or receipts when reading and exposes only explicit response fields', async () => {
+    const todayParts = featureDateFormatter.formatToParts(new Date());
+    const today = `${todayParts.find((part) => part.type === 'year')?.value}-${todayParts.find((part) => part.type === 'month')?.value}-${todayParts.find((part) => part.type === 'day')?.value}`;
+    await applyAccepted.execute({
+      eventId: randomUUID(),
+      submissionId: randomUUID(),
+      userId: USER,
+      problemId: A,
+      occurredAt: `${today}T12:00:00+07:00`,
+      score: 100,
+    });
     const snapshot = async () => ({
       progress: await dataSource.query<unknown[]>(
         'SELECT * FROM progress WHERE user_id = $1 ORDER BY problem_id',
@@ -534,6 +553,13 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
       `/api/progress/me/problems/status?problemIds=${A}`,
     );
     const course = await json<CourseResponse>(`/api/progress/me/courses/${COURSE}`);
+    const activity = await json<{
+      from: string;
+      to: string;
+      timeZone: string;
+      currentStreakDays: number;
+      days: Array<{ date: string; activityCount: number }>;
+    }>('/api/progress/me/activity');
     expect(Object.keys(list.items[0]!).sort()).toEqual(['problemId', 'solvedAt']);
     expect(Object.keys(status[0]!).sort()).toEqual(['problemId', 'solved', 'solvedAt']);
     expect(Object.keys(course).sort()).toEqual([
@@ -545,6 +571,27 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
       'solvedProblems',
       'total',
     ]);
+    expect(Object.keys(activity).sort()).toEqual([
+      'currentStreakDays',
+      'days',
+      'from',
+      'timeZone',
+      'to',
+    ]);
+    expect(activity).toMatchObject({
+      to: today,
+      timeZone: 'Asia/Ho_Chi_Minh',
+    });
+    expect(activity.from).toBe(shiftDate(today, -364));
+    expect(activity.days).toHaveLength(365);
+    expect(activity.days.some((day) => day.activityCount === 0)).toBe(true);
+    expect(activity.days.at(-1)?.date).toBe(activity.to);
+    expect(activity.days.at(-1)?.activityCount).toBeGreaterThanOrEqual(1);
+    const otherUserActivity = await json<typeof activity>(
+      '/api/progress/me/activity',
+      headers(OTHER_USER),
+    );
+    expect(otherUserActivity.days.at(-1)?.activityCount).toBe(0);
     expect(await snapshot()).toEqual(before);
   });
 
@@ -562,7 +609,7 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
     expect(JSON.stringify(errorLog.mock.calls)).not.toContain('private-secret');
   });
 
-  it('documents exactly the three personal GET routes and exposes no write/class/assignment endpoints', async () => {
+  it('documents exactly the personal GET routes and exposes no write/class/assignment endpoints', async () => {
     const document = SwaggerModule.createDocument(
       app,
       new DocumentBuilder().addBearerAuth().build(),
@@ -571,6 +618,7 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
       path.startsWith('/api/progress'),
     );
     expect(progressPaths.sort()).toEqual([
+      '/api/progress/me/activity',
       '/api/progress/me/courses/{courseId}',
       '/api/progress/me/problems',
       '/api/progress/me/problems/status',
@@ -588,3 +636,9 @@ describeIntegration('Personal progress API (PostgreSQL, pool=1)', () => {
     expect((await call(`/api/progress/me/assignments/${COURSE}`)).status).toBe(404);
   });
 });
+
+function shiftDate(date: string, offset: number): string {
+  const shifted = new Date(`${date}T00:00:00.000Z`);
+  shifted.setUTCDate(shifted.getUTCDate() + offset);
+  return shifted.toISOString().slice(0, 10);
+}

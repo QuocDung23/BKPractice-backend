@@ -62,9 +62,9 @@ export class ProgressTypeOrmRepository implements ProgressRepository {
 
   async recordReceipt(event: AcceptedSubmission): Promise<boolean> {
     const rows: unknown = await this.context.requireManager().query(
-      `INSERT INTO progress_event_receipts (event_id, user_id, problem_id)
-       VALUES ($1, $2, $3) ON CONFLICT (event_id) DO NOTHING RETURNING event_id`,
-      [event.eventId, event.userId, event.problemId],
+      `INSERT INTO progress_event_receipts (event_id, user_id, problem_id, occurred_at)
+       VALUES ($1, $2, $3, $4) ON CONFLICT (event_id) DO NOTHING RETURNING event_id`,
+      [event.eventId, event.userId, event.problemId, event.occurredAt],
     );
     return Array.isArray(rows) && rows.length > 0;
   }

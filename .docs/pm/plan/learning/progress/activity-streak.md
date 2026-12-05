@@ -41,7 +41,8 @@ Response gồm:
 
 ## Migration và rollout
 
-- Chạy migration Learning trước khi chạy phiên bản consumer có ghi occurred_at.
+- Dừng toàn bộ consumer Learning cũ, chạy migration, sau đó khởi động phiên bản mới. Consumer cũ
+  không ghi occurred_at và sẽ lỗi sau migration; không rollout xen kẽ hai phiên bản.
 - Migration giữ nguyên eventId, backfill received_at và không xoá receipt.
 - Receipt nền từ migration LRN-006 chỉ đại diện last_event_id của mỗi Problem và có mốc updated_at;
   heatmap cũ vì vậy không đảm bảo đủ mọi lần nộp hoặc đúng ngày.

@@ -2,12 +2,18 @@ import type {
   SolvedStatusResult,
   CourseProgressResult,
 } from '@/modules/progress/application/results';
+import type { ActivitySummary } from '@/modules/progress/domain/activity';
 import type { SolvedProblemPage } from '@/modules/progress/domain/repositories';
 import type {
+  ActivityResponseDto,
   CourseProgressResponseDto,
   SolvedProblemPageResponseDto,
   SolvedStatusResponseDto,
 } from '@/modules/progress/presentation/http/dto';
+
+export function toActivityResponse(result: ActivitySummary): ActivityResponseDto {
+  return { ...result, days: result.days.map((day) => ({ ...day })) };
+}
 
 export function toSolvedProblemPageResponse(
   result: SolvedProblemPage,

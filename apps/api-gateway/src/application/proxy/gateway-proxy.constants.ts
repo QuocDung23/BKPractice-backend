@@ -81,6 +81,7 @@ export const learningRoutes: ReadonlyArray<readonly [string, RegExp]> = [
   ['DELETE', /^\/api\/courses\/[^/]+\/chapters\/[^/]+\/problems\/[^/]+\/?$/],
   ['GET', /^\/api\/progress\/me\/problems\/?$/],
   ['GET', /^\/api\/progress\/me\/problems\/status\/?$/],
+  ['GET', /^\/api\/progress\/me\/activity\/?$/],
   ['GET', /^\/api\/progress\/me\/courses\/[^/]+\/?$/],
   ['GET', /^\/api\/progress\/courses\/[^/]+\/students\/?$/],
   ['GET', /^\/api\/recommendations\/?$/],
