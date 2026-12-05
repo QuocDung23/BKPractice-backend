@@ -18,6 +18,8 @@ const config: Config = {
     '^@/infrastructure/persistence$':
       '<rootDir>/apps/learning-service/src/infrastructure/persistence',
     '^@/modules/courses/(.*)$': '<rootDir>/apps/learning-service/src/modules/courses/$1',
+    '^@/modules/recommendation/(.*)$':
+      '<rootDir>/apps/learning-service/src/modules/recommendation/$1',
     '^@/infrastructure/redis$': '<rootDir>/apps/api-gateway/src/infrastructure/redis',
     '^@/application/realtime$': '<rootDir>/apps/api-gateway/src/application/realtime',
     '^@/application/proxy/(.*)$': '<rootDir>/apps/api-gateway/src/application/proxy/$1',
