@@ -65,7 +65,7 @@
     "seed:demo:learning": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/seed.ts",
     "seed:demo": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/seed-all.ts",
     "recommendation:embeddings": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/build-problem-embeddings.ts",
-    "recommendation:evaluate": "node -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/evaluate-recommendations.ts",
+    "recommendation:evaluate": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/evaluate-recommendations.ts",
     "seed:demo:recommendations": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/seed-recommendation-fixtures.ts"
   },
   "dependencies": {

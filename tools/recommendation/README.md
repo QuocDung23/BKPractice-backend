@@ -4,7 +4,7 @@ CLI và Learning cùng chọn `intfloat/multilingual-e5-small` tại revision `f
 
 ## Đánh giá ngoại tuyến
 
-Chạy từ root backend. Python và model chỉ cần trên máy chạy batch. Có thể dùng cache Hugging Face có sẵn và `HF_HUB_OFFLINE=1` khi máy chạy batch không có mạng.
+Chạy từ root backend. Dùng Python 3.11 trở lên trên máy chạy batch. Có thể dùng cache Hugging Face có sẵn và `HF_HUB_OFFLINE=1` khi máy chạy batch không có mạng. Lệnh đánh giá đọc cấu hình từ `.env` và ưu tiên biến đã export trong shell, giống lệnh tạo embedding.
 
 ```sh
 python3 -m venv /tmp/bkpractice-recommendation-venv
