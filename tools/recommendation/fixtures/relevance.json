@@ -1,0 +1,62 @@
+[
+  {
+    "split": "heldOut",
+    "basisSlug": "recommendation-maze",
+    "relevantSlugs": ["recommendation-word-ladder"],
+    "courseSlugs": ["recommendation-course-next"]
+  },
+  {
+    "split": "heldOut",
+    "basisSlug": "recommendation-word-ladder",
+    "relevantSlugs": ["recommendation-maze"],
+    "courseSlugs": []
+  },
+  {
+    "split": "heldOut",
+    "basisSlug": "recommendation-roads",
+    "relevantSlugs": ["recommendation-grid-tolls"],
+    "courseSlugs": []
+  },
+  {
+    "split": "heldOut",
+    "basisSlug": "recommendation-grid-tolls",
+    "relevantSlugs": ["recommendation-roads"],
+    "courseSlugs": []
+  },
+  {
+    "split": "heldOut",
+    "basisSlug": "recommendation-range",
+    "relevantSlugs": ["recommendation-rainfall", "recommendation-range-even-count"],
+    "courseSlugs": []
+  },
+  {
+    "split": "heldOut",
+    "basisSlug": "recommendation-rainfall",
+    "relevantSlugs": ["recommendation-range"],
+    "courseSlugs": []
+  },
+  {
+    "split": "calibration",
+    "basisSlug": "recommendation-factory",
+    "relevantSlugs": ["recommendation-shipping"],
+    "courseSlugs": []
+  },
+  {
+    "split": "calibration",
+    "basisSlug": "recommendation-shipping",
+    "relevantSlugs": ["recommendation-factory"],
+    "courseSlugs": []
+  },
+  {
+    "split": "calibration",
+    "basisSlug": "recommendation-pair",
+    "relevantSlugs": ["recommendation-boat", "recommendation-pair-at-most"],
+    "courseSlugs": []
+  },
+  {
+    "split": "calibration",
+    "basisSlug": "recommendation-boat",
+    "relevantSlugs": ["recommendation-pair"],
+    "courseSlugs": []
+  }
+]

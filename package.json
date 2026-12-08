@@ -63,7 +63,10 @@
     "seed:learning:taxonomy": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register apps/learning-service/src/database/seed-taxonomy.ts",
     "seed:demo:identity": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/identity/seed.ts",
     "seed:demo:learning": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/seed.ts",
-    "seed:demo": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/seed-all.ts"
+    "seed:demo": "node --env-file=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/seed-all.ts",
+    "recommendation:embeddings": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/build-problem-embeddings.ts",
+    "recommendation:evaluate": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/evaluate-recommendations.ts",
+    "seed:demo:recommendations": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register seed-data/scripts/learning/seed-recommendation-fixtures.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1156.0",

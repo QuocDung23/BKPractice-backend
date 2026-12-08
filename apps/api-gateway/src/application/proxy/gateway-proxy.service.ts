@@ -26,6 +26,7 @@ import {
   communityPrefixes,
   identityPrefixes,
   leaderboardPath,
+  recommendationsPath,
   learningPrefixes,
   learningRoutes,
   responseHeaders,
@@ -116,6 +117,9 @@ export class GatewayProxyService {
       response.setHeader('Cache-Control', 'private, no-store');
     }
     if (target.service === 'Submission' && submissionStatusPath.test(request.path)) {
+      response.setHeader('Cache-Control', 'private, no-store');
+    }
+    if (target.service === 'Learning' && recommendationsPath.test(request.path)) {
       response.setHeader('Cache-Control', 'private, no-store');
     }
 

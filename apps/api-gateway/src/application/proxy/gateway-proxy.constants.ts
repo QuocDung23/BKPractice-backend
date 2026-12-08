@@ -1,5 +1,6 @@
 export const responseHeaders = ['content-type', 'content-length', 'etag', 'last-modified'];
 export const leaderboardPath = /^\/api\/leaderboard\/?$/;
+export const recommendationsPath = /^\/api\/recommendations\/?$/;
 export const submissionStatusPath = /^\/api\/submissions\/problems\/[^/]+\/status\/?$/;
 
 export const learningRoutes: ReadonlyArray<readonly [string, RegExp]> = [
@@ -84,7 +85,7 @@ export const learningRoutes: ReadonlyArray<readonly [string, RegExp]> = [
   ['GET', /^\/api\/progress\/me\/activity\/?$/],
   ['GET', /^\/api\/progress\/me\/courses\/[^/]+\/?$/],
   ['GET', /^\/api\/progress\/courses\/[^/]+\/students\/?$/],
-  ['GET', /^\/api\/recommendations\/?$/],
+  ['GET', recommendationsPath],
 ];
 export const learningPrefixes = [
   '/api/question-bank',

@@ -11,6 +11,7 @@ import { ProblemsModule } from './modules/problems/problems.module';
 import { ProgressModule } from './modules/progress/progress.module';
 
 import { QuizzesModule } from '@/modules/quizzes/quizzes.module';
+import { RecommendationModule } from '@/modules/recommendation/index';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { QuizzesModule } from '@/modules/quizzes/quizzes.module';
     CoursesModule,
     ProgressModule,
     LeaderboardModule,
+    RecommendationModule,
     HealthModule.forService('learning-service'),
   ],
 })
